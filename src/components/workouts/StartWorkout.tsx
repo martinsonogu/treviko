@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {sessionSchema,type WorkoutSession} from '@/lib/workouts/schema';
-export default function StartWorkout({planId,planVersion,weekday,name,repeat=false,disabled=false,stateRevision}:{planId:string;planVersion:number;weekday:number;name:string;repeat?:boolean;disabled?:boolean;stateRevision?:string}){
+export default function StartWorkout({planId,planVersion,weekday,name,repeat=false,secondary=false,disabled=false,stateRevision}:{planId:string;planVersion:number;weekday:number;name:string;repeat?:boolean;secondary?:boolean;disabled?:boolean;stateRevision?:string}){
  const router=useRouter(),lock=useRef(false),active=useRef<AbortController|null>(null);const [busy,setBusy]=useState(false),[error,setError]=useState(''),[ready,setReady]=useState<{session:WorkoutSession;revision?:string}|null>(null);
  useEffect(()=>()=>active.current?.abort(),[]);
  async function start(){if(lock.current||disabled)return;if(repeat&&!window.confirm('Start another session of this workout? Your previous workout will stay in history.'))return;lock.current=true;setBusy(true);setError('');const controller=new AbortController();active.current=controller;
@@ -14,5 +14,5 @@ export default function StartWorkout({planId,planVersion,weekday,name,repeat=fal
  // A start receipt is only current until the next owner-scoped server read.
  const currentReady=ready?.revision===stateRevision?ready?.session:null;
  if(currentReady)return <div className="workoutReady"><p role="status">{currentReady.status==='in_progress'?'Your saved workout is ready.':'This saved session has already ended.'}</p><Link className="button" href={`/training/workouts/${currentReady.id}${currentReady.status==='completed'?'/completed':''}`}>{currentReady.status==='in_progress'?'Resume workout':'Review workout'} →</Link>{currentReady.status!=='in_progress'&&<button type="button" className="textbutton" onClick={()=>{setReady(null);router.refresh();}}>Back to workout choices</button>}</div>;
- return <div><button className="button" type="button" disabled={busy||disabled} onClick={()=>void start()} aria-label={`${repeat?'Repeat':'Start'} workout: ${name}`}>{busy?'Starting…':repeat?'Repeat workout':'Start workout'}</button>{error&&<p role="alert" className="notice">{error}</p>}</div>;
+ return <div><button className={secondary ? "chip" : "button"} type="button" disabled={busy||disabled} onClick={()=>void start()} aria-label={`${repeat?'Repeat':'Start'} workout: ${name}`}>{busy?'Starting…':repeat?'Repeat workout':'Start workout'}</button>{error&&<p role="alert" className="notice">{error}</p>}</div>;
 }

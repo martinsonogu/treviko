@@ -1,3 +1,4 @@
+import {withAppRouter} from './app-router-fixture.mjs';
 import {test} from 'node:test';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -33,7 +34,8 @@ test('proposal generation receives saved preferences, owned conversation and exi
 test('public landing and personalised dashboards show real plan states and matching detail links',()=>{
  const render=renderToStaticMarkup;const {PublicLanding}=load('src/components/coaching/HomeContent.tsx');const components=load('src/components/coaching/DailyDashboard.tsx');
  const payload=materialiseDraft(draft,profile,[],[]);const plan={id:'11111111-1111-4111-8111-111111111111',version:3,status:'active',payload,mealPlanId:null};const base={plan:null,greeting:'Good morning',displayName:'Alex',onboardingComplete:true,today:{weekday:'Monday',workout:null},dietaryPattern:'vegetarian',meals:[],totals:{energyKcal:null,proteinG:null,carbohydrateG:null,fatG:null},shopping:[]};
- const markup=(Component,view)=>render(React.createElement(Component,view?{view}:{}));
+ const {resolveTrainingState}=load('src/lib/workouts/training-state.ts');
+ const markup=(Component,view)=>render(withAppRouter(React.createElement(Component,view?{view,training:resolveTrainingState(view.plan,'Europe/London',null,{},{},new Date(view.today.weekday==='Monday'?'2026-11-02T12:00:00Z':'2026-11-03T12:00:00Z'))}:{})));
  const landing=markup(PublicLanding);assert.match(landing,/Get started/);assert.match(landing,/Explore exercises/);assert.equal(landing.includes('Alex'),false);
  const noPlan=markup(components.default,base);assert.match(noPlan,/Create my training plan/);assert.match(noPlan,/Talk to Kivo/);assert.match(noPlan,/Record completed workouts in Training/);assert.equal(noPlan.includes('Training day'),false);
  const view={...base,plan,today:{weekday:'Monday',workout:payload.days[0]},meals:payload.meals.map(m=>({...m,nutrition:null,compatible:null,sourceUrls:[]}))};

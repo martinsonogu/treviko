@@ -1,3 +1,4 @@
+import {withAppRouter} from './app-router-fixture.mjs';
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -581,7 +582,7 @@ test("Home renders a personal dashboard for a verified account and public market
     shopping: [],
   };
   await stubs([[pageUser, "getPageUser", async () => null]], async () => {
-    const markup = html(await HomeContent());
+    const markup = html(withAppRouter(await HomeContent()));
     assert.match(markup, /Get started/);
     assert.equal(markup.includes("Test member"), false);
   });
@@ -589,9 +590,10 @@ test("Home renders a personal dashboard for a verified account and public market
     [
       [pageUser, "getPageUser", async () => context],
       [viewModule, "getCoachingView", async () => view],
+      [load("src/lib/workouts/training-read.ts"), "getTrainingState", async () => ({ primary: { kind: "no_plan" } })],
     ],
     async () => {
-      const markup = html(await HomeContent());
+      const markup = html(withAppRouter(await HomeContent()));
       assert.match(markup, /Test member/);
       assert.match(markup, /Create my training plan/);
       assert.equal(markup.includes("MEET YOUR EVERYDAY COACH"), false);
