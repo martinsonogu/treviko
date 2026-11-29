@@ -1,5 +1,6 @@
 import { proposalIdFromMessage } from "@/lib/coaching/proposal-reference";
 import type { PlanProposal } from "@/lib/coaching/schema";
+import { workoutActionSchema } from "@/lib/coach/workout-action";
 import type { CoachPayload } from "@/lib/coach/format";
 export type ChatEntry = {
   id?: string;
@@ -7,6 +8,7 @@ export type ChatEntry = {
   text: string;
   proposal?: PlanProposal;
   proposalId?: string;
+  restoredWorkoutAction?: CoachPayload["workoutAction"];
   response?: Pick<CoachPayload, "mode" | "exercises" | "status" | "workoutAction">;
 };
 export type SavedChat = {
@@ -19,6 +21,7 @@ export type SavedChat = {
     response_mode: CoachPayload["mode"];
     response_status: CoachPayload["status"];
     exercises: CoachPayload["exercises"];
+    current_workout_action?: unknown;
   }[];
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -42,6 +45,9 @@ export function savedChatEntries(chat: SavedChat): ChatEntry[] {
     id: row.id,
     role: row.role === "user" ? "user" : "coach",
     text: row.content,
+    ...(row.role === "assistant" && row.current_workout_action
+      ? { restoredWorkoutAction: workoutActionSchema.safeParse(row.current_workout_action).data }
+      : {}),
     ...(row.role === "assistant" && proposalIdFromMessage(row.content)
       ? { proposalId: proposalIdFromMessage(row.content) }
       : {}),

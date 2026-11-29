@@ -187,10 +187,14 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
   const trainingProfile = { ...context.profile, equipment: effectiveEquipment };
   const activeGoal = context.existing?.payload.primaryGoal;
   const previewGoal = context.proposalUnderReview?.primaryGoal;
+  const preferredSavedGoal = /\buse my (?:primary )?saved training goal\b/i.test(context.message)
+    ? context.profile.goals[0]
+    : undefined;
   const goal =
     context.goal ??
     requestedGoal ??
     context.conversationGoal ??
+    preferredSavedGoal ??
     previewGoal ??
     activeGoal ??
     context.profile.goals[0] ??
@@ -198,13 +202,15 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
   const goalSource =
     context.goal || requestedGoal || context.conversationGoal
       ? ("request" as const)
-      : previewGoal
-        ? (context.proposalUnderReview?.goalSource ?? ("request" as const))
-        : activeGoal
-          ? ("active_plan" as const)
-          : context.profile.goals.length
-            ? ("profile" as const)
-            : ("default" as const);
+      : preferredSavedGoal
+        ? ("profile" as const)
+        : previewGoal
+          ? (context.proposalUnderReview?.goalSource ?? ("request" as const))
+          : activeGoal
+            ? ("active_plan" as const)
+            : context.profile.goals.length
+              ? ("profile" as const)
+              : ("default" as const);
   const minutes = Math.min(
     context.profile.sessionMinutes ?? 30,
     availableMinutes ?? context.profile.sessionMinutes ?? 30,

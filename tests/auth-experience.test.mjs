@@ -1,4 +1,4 @@
-import {withAppRouter} from './app-router-fixture.mjs';
+import { withAppRouter } from "./app-router-fixture.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
@@ -434,7 +434,20 @@ test("already authenticated login redirects to intended app route and cannot loo
 });
 test("public library stays present; progress empty state has no milestone labels or made-up activity", async () => {
   const training = load("src/app/(experience)/training/page.tsx").default;
-  assert.match(render(training), /Exercise library/);
+  const params = Promise.resolve({});
+  const library = training({ searchParams: params }).props.children[1].props.children;
+  await stubs([[pageUser, "getPageUser", async () => null]], async () => {
+    const publicLibrary = await library.type(library.props);
+    assert.equal(publicLibrary.props.open, true);
+    assert.match(html(publicLibrary), /Exercise library/);
+  });
+  await stubs([[pageUser, "getPageUser", async () => context]], async () => {
+    assert.equal((await library.type(library.props)).props.open, undefined);
+    assert.equal(
+      (await library.type({ searchParams: Promise.resolve({ view: "library" }) })).props.open,
+      true,
+    );
+  });
   assert.match(
     render(load("src/components/account/ProgressEmpty.tsx").default),
     /No workout history yet/,
@@ -590,7 +603,11 @@ test("Home renders a personal dashboard for a verified account and public market
     [
       [pageUser, "getPageUser", async () => context],
       [viewModule, "getCoachingView", async () => view],
-      [load("src/lib/workouts/training-read.ts"), "getTrainingState", async () => ({ primary: { kind: "no_plan" } })],
+      [
+        load("src/lib/workouts/training-read.ts"),
+        "getTrainingState",
+        async () => ({ primary: { kind: "no_plan" } }),
+      ],
     ],
     async () => {
       const markup = html(withAppRouter(await HomeContent()));

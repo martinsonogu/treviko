@@ -19,12 +19,25 @@ export default function ProgressOverview({
       <header>
         <p className="eyebrow">YOUR TRAINING</p>
         <h1>Progress</h1>
-        <p className="muted">Your completed workouts, in one place.</p>
+        <p className="muted">See what you’ve logged and what you can compare.</p>
       </header>
       <section className="card cardbody progressCount" aria-label="Completed workouts">
         <p className="progressCountValue">{countLabel(count, "completed workout")}</p>
         <p className="muted">Only finished, saved sessions count.</p>
       </section>
+      {count > 0 && (
+        <section className="card cardbody">
+          <h2>Review your progress with Kivo</h2>
+          <p>
+            {count === 1
+              ? "This workout gives you a baseline. Log another comparable session to see what changed."
+              : "Kivo compares compatible workout logs and explains where the evidence is limited."}
+          </p>
+          <Link className="button" href={coachDraftLink(recordedProgressPrompt)}>
+            Ask Kivo about my progress →
+          </Link>
+        </section>
+      )}
       {active && (
         <section className="card cardbody">
           <h2>
@@ -36,7 +49,10 @@ export default function ProgressOverview({
               : "Workout in progress"}
           </h2>
           <p>{friendlyWorkoutName(active.snapshot.title)} · current session.</p>
-          <Link className="button" href={`/training/workouts/${active.id}`}>
+          <Link
+            className={count ? "textbutton" : "button"}
+            href={`/training/workouts/${active.id}`}
+          >
             Resume workout →
           </Link>
         </section>
@@ -48,11 +64,11 @@ export default function ProgressOverview({
         </section>
       ) : count === 0 ? (
         <section className="card cardbody">
-          <h2>Your first workout starts here</h2>
+          <h2>No completed workouts yet</h2>
           <p>
             {active
               ? "Finish your current workout to see it here."
-              : "Start a session from your saved training plan. After you finish, its sets, loads and notes will appear in your history."}
+              : "Finish a workout to see your recorded activity here. Comparable workouts give Kivo more to work with."}
           </p>
           {!active && (
             <Link className="button" href="/training">
@@ -62,21 +78,6 @@ export default function ProgressOverview({
         </section>
       ) : (
         <p className="muted">Open training history to review your completed workouts.</p>
-      )}
-      {count > 0 && (
-        <section className="card cardbody">
-          <h2>Review your progress with Kivo</h2>
-          <p>
-            Compare compatible saved workouts. With limited history, Kivo can explain what is ready
-            to compare.
-          </p>
-          <Link
-            className={active ? "textbutton" : "button"}
-            href={coachDraftLink(recordedProgressPrompt)}
-          >
-            Ask Kivo about my progress →
-          </Link>
-        </section>
       )}
       <Link className="textbutton progressHistoryLink" href="/training/history">
         View full training history →

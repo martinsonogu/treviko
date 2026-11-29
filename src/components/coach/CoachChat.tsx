@@ -778,8 +778,8 @@ export default function Coach({ initialProfile }: { initialProfile: CoachProfile
             Conversations are saved to your account after successful responses. A bounded recent
             history and relevant preferences are sent to OpenAI. General fitness and nutrition
             education, not medical diagnosis or treatment. Nutrition calculations use source-backed
-            data where available; Kivo does not invent precise food values. Exercise images remain
-            labelled placeholders. Scope and safety checks can make mistakes.
+            data where available. Exercise cards link to illustrated movement guides. Scope and
+            safety checks can make mistakes.
           </p>
           <p>
             Messages never silently update your saved preferences or active plan. Plans require a

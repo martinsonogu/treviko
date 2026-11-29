@@ -1,8 +1,13 @@
 "use client";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { goals, allergens, type UserProfile } from "@/lib/profile/schema";
-import { persistProfileAndNavigate, profileSaveDestination } from "./profile-save";
+import {
+  persistProfileAndNavigate,
+  profileSaveDestination,
+  programmeReviewDestination,
+} from "./profile-save";
 import { equipmentOptions, experienceLevels, muscleGroups } from "@/lib/training/types";
 function CsvField({
   label,
@@ -45,20 +50,29 @@ const stages = [
 export default function ProfileEditor({
   initial,
   onboarding = false,
+  hasTrainingProgramme = false,
 }: {
   initial: UserProfile;
   onboarding?: boolean;
+  hasTrainingProgramme?: boolean;
 }) {
   const [profile, setProfile] = useState(initial);
   const [step, setStep] = useState(initial.onboardingStep);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [startingProfile] = useState(initial);
+  const reviewDestination =
+    !onboarding && hasTrainingProgramme
+      ? programmeReviewDestination(startingProfile, profile)
+      : null;
+  const [savedReview, setSavedReview] = useState<string | null>(null);
   const router = useRouter();
   const saving = useRef({ inFlight: false });
   function set<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
     setProfile((p) => ({ ...p, [key]: value }));
     setStatus("Unsaved changes");
+    setSavedReview(null);
   }
   function toggle<K extends "goals" | "allergies" | "targetMuscles">(
     key: K,
@@ -77,7 +91,10 @@ export default function ProfileEditor({
       {
         nextStep: next,
         finish: complete,
-        destination: complete && !keepEditing ? profileSaveDestination(onboarding) : undefined,
+        destination:
+          complete && !keepEditing
+            ? (reviewDestination ?? profileSaveDestination(onboarding))
+            : undefined,
         refresh: keepEditing,
       },
       {
@@ -92,6 +109,7 @@ export default function ProfileEditor({
         onSaved: (saved, destination) => {
           setProfile(saved);
           setStep(saved.onboardingStep);
+          if (!destination) setSavedReview(reviewDestination);
           setStatus(destination ? "Saved. Opening your next page…" : "Saved to your account.");
         },
         onError: (message) => {
@@ -520,6 +538,11 @@ export default function ProfileEditor({
             Back
           </button>
           <div className="profileSaveActions">
+            {savedReview && (
+              <Link className="textbutton" href={savedReview}>
+                Review programme with Kivo →
+              </Link>
+            )}
             {onboarding && step >= 3 && step < 6 && (
               <button
                 type="button"
@@ -548,9 +571,11 @@ export default function ProfileEditor({
               {step === 6
                 ? onboarding
                   ? "Finish & start coaching"
-                  : initial.onboardingComplete
-                    ? "Save & return to dashboard"
-                    : "Save preferences"
+                  : reviewDestination
+                    ? "Save & review programme"
+                    : initial.onboardingComplete
+                      ? "Save & return to dashboard"
+                      : "Save preferences"
                 : "Save & continue →"}
             </button>
           </div>

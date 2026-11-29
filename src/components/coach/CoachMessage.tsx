@@ -3,7 +3,10 @@ import { workoutActionLink } from "@/lib/coach/workout-action";
 import KivoAvatar from "./KivoAvatar";
 import type { ChatEntry } from "./conversation-state";
 export default function CoachMessage({ entry }: { entry: ChatEntry }) {
-  const action = entry.role === "coach" ? workoutActionLink(entry.response?.workoutAction) : null;
+  const action =
+    entry.role === "coach"
+      ? workoutActionLink(entry.response?.workoutAction ?? entry.restoredWorkoutAction)
+      : null;
   return (
     <div className={`bubble ${entry.role}`}>
       <span className="chatSpeaker">
@@ -19,6 +22,7 @@ export default function CoachMessage({ entry }: { entry: ChatEntry }) {
       <p className="messageText">{entry.text}</p>
       {action && (
         <Link className="textbutton" href={action.href}>
+          {entry.restoredWorkoutAction && "Current training · "}
           {action.label} →
         </Link>
       )}

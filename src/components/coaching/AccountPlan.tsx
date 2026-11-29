@@ -44,7 +44,7 @@ export default async function AccountPlan({
           className="trainingPlanReference"
           open={showProgramme || undefined}
         >
-          <summary>Plan details &amp; exercise guidance</summary>
+          <summary>Weekly programme</summary>
           <div className="trainingReferenceBody">
             <TrainingPlan view={view} reference />
           </div>

@@ -93,3 +93,24 @@ export async function persistProfileAndNavigate(
 export function profileSaveDestination(onboarding: boolean) {
   return onboarding ? coachDraftLink(onboardingProgrammePrompt) : "/";
 }
+
+const trainingReviewFields = {
+  goals: "goals",
+  experience: "experience",
+  equipment: "equipment",
+  environment: "training environment",
+  trainingDays: "training frequency",
+  sessionMinutes: "session duration",
+  targetMuscles: "target muscles",
+} as const;
+
+export function programmeReviewDestination(before: UserProfile, after: UserProfile) {
+  const changed = (Object.keys(trainingReviewFields) as (keyof typeof trainingReviewFields)[])
+    .filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]))
+    .map((key) => trainingReviewFields[key]);
+  if (!changed.length) return null;
+  const goalRequest = changed.includes("goals") ? " Use my primary saved training goal." : "";
+  return coachDraftLink(
+    `Revise my training programme using my updated saved preferences for ${changed.join(", ")}. Keep the parts that still fit.${goalRequest}`,
+  );
+}
