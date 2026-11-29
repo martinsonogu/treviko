@@ -11,7 +11,7 @@ import { completionSummary } from "../workouts/completion";
 import { friendlyWorkoutName } from "../workouts/presentation";
 import { getTrainingState } from "../workouts/training-read";
 import { workoutBlocks } from "../workouts/eligibility";
-import type { WorkoutAction } from "./workout-action";
+import { workoutActionForState } from "./workout-action";
 import type { workoutRequest } from "./context";
 
 type Request = ReturnType<typeof workoutRequest>;
@@ -64,14 +64,7 @@ export async function currentWorkout(
         .filter((set) => set.done).length,
     };
   });
-  const action: WorkoutAction =
-    primary.kind === "resume" || primary.kind === "review"
-      ? { kind: primary.kind, sessionId: primary.session.id }
-      : primary.kind === "start"
-        ? { kind: "start" }
-        : primary.kind === "blocked"
-          ? { kind: "incompatible" }
-          : { kind: "training" };
+  const action = workoutActionForState(state);
   const completion = state.today?.status === "completed_today" ? state.today.completed : undefined;
   const contextForCoach = {
     status: primary.kind,

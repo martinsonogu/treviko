@@ -8,7 +8,7 @@ import type { AuthContext } from "../auth/session";
 import { ApiError } from "../api/http";
 import { logPlanDiagnostic, planFailure, planStep } from "./errors";
 import { preferenceFingerprint } from "./preferences";
-import { includesNutrition, type PlanScope } from "./scope";
+import { includesNutrition, includesTraining, type PlanScope } from "./scope";
 import type { UserProfile } from "../profile/schema";
 import type { Food, Recipe } from "../nutrition/schema";
 import { getProfile } from "../profile/service";
@@ -34,6 +34,9 @@ import type { ConversationPreferences } from "./conversation-preferences";
 import { latestProposalReference } from "./proposal-reference";
 import { generatePlanProposal } from "./generation";
 import { validatePlanPayload } from "./validation";
+import { getTrainingState } from "../workouts/training-read";
+import { workoutBlocks } from "../workouts/eligibility";
+import { workoutActionForState, type WorkoutAction } from "../coach/workout-action";
 
 export async function proposePlan(
   context: AuthContext,
@@ -220,7 +223,30 @@ export async function proposePlan(
 }
 export async function confirmPlan(context: AuthContext, proposalId: string) {
   const proposal = await getProposal(context, proposalId);
-  if (proposal.status === "confirmed") return publishProposal(context, proposalId);
+  async function publishWithNextAction(profile?: UserProfile) {
+    const plan = await publishProposal(context, proposalId);
+    if (!plan || !includesTraining(proposal.payload.scope)) return plan;
+    let workoutAction: WorkoutAction = { kind: "programme" };
+    try {
+      const saved = profile ?? (await getProfile(context));
+      const state = await getTrainingState(
+        context,
+        {
+          plan,
+          timeZone: saved.timeZone,
+          blocks: workoutBlocks(plan, saved),
+        },
+        { todayOnly: true },
+      );
+      if (state.primary.kind === "recovery") workoutAction = { kind: "recovery" };
+      else if (state.primary.kind !== "no_plan") workoutAction = workoutActionForState(state);
+    } catch {
+      // Confirmation was already saved. Keep a usable destination when session lookup fails.
+    }
+    return { ...plan, workoutAction };
+  }
+
+  if (proposal.status === "confirmed") return publishWithNextAction();
   if (proposal.status !== "pending" || new Date(proposal.expires_at).getTime() <= Date.now())
     throw new ApiError(
       409,
@@ -247,5 +273,5 @@ export async function confirmPlan(context: AuthContext, proposalId: string) {
   if (risk?.safety && risk.safety !== "none")
     throw new ApiError(422, "SAFETY_REVIEW", safetyMessages[risk.safety]);
   validatePlanPayload(proposal.payload, profile, foods, recipes);
-  return publishProposal(context, proposalId);
+  return publishWithNextAction(profile);
 }

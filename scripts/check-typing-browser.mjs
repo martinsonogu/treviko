@@ -447,6 +447,17 @@ try {
   );
   await clickText("Confirm & save");
   await wait(`document.querySelector('.inlineProposal').textContent.includes('SAVED PLAN')`);
+  await wait(
+    `document.querySelector('.composerNotice a')?.getAttribute('href')==='/training?view=programme#training-programme'`,
+  );
+  assert.match(
+    await evaluate(`document.querySelector('.composerNotice').textContent`),
+    /recovery day/,
+  );
+  assert.equal(
+    await evaluate(`window.__coachTest.requests.filter(r=>r.url==='/api/v1/workouts').length`),
+    0,
+  );
   assert.equal(
     await evaluate(
       `window.__coachTest.requests.filter(r=>r.url==='/api/v1/coaching/plan/confirm').length`,
@@ -493,6 +504,35 @@ try {
   );
   console.log(
     "Passed Coach polish: 375/390/844-landscape/1280px sheets, close visibility, initial focus, Escape/focus restoration, request titles, single preview, explicit confirmation, revision/discard, searchable history, rename and confirmed deletion.",
+  );
+  await start();
+  await clickText("Help me plan meals to support my training.");
+  await wait(`!document.querySelector('.conversationForm button').disabled`);
+  await clickText("Send");
+  await wait(`document.querySelector('.typingEntry')`);
+  await respond("meals");
+  await clickText("Confirm & save");
+  await wait(
+    `document.querySelector('.composerNotice')?.textContent.includes('Your meal plan is saved')`,
+  );
+  assert.equal(await evaluate(`Boolean(document.querySelector('.composerNotice a'))`), false);
+
+  const drafts = await evaluate("window.__coachTest.drafts");
+  assert.equal(drafts.length, 2);
+  for (const prompt of drafts) {
+    const url = pathToFileURL(path.join(directory, "index.html"));
+    url.searchParams.set("prompt", prompt);
+    await command("Page.navigate", { url: url.href });
+    await wait(
+      `document.querySelector('#kivo-message')?.value===${JSON.stringify(prompt)}&&!document.querySelector('.conversationForm button').disabled`,
+    );
+    assert.equal(
+      await evaluate(`window.__coachTest.requests.filter(r=>r.method==='POST').length`),
+      0,
+    );
+  }
+  console.log(
+    "Passed connected journey: confirmation recovery action, meal-only receipt and onboarding/Progress drafts awaiting Send.",
   );
   await send("Browser.close");
 } finally {

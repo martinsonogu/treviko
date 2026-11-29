@@ -2,6 +2,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import Coach from "../src/components/coach/CoachChat";
+import { onboardingProgrammePrompt, recordedProgressPrompt } from "../src/lib/coach/journey";
 import Nav from "../src/components/Nav";
 import { proposal, conversationId } from "./conversation-fixture.mjs";
 const messages = [],
@@ -39,7 +40,14 @@ window.fetch = (url, options = {}) => {
   if (url === `/api/v1/coach/conversations/${conversationId}` && options.method === "DELETE")
     return json({ data: { deleted: true } });
   if (url === "/api/v1/coaching/plan/confirm")
-    return json({ data: { id: proposal.id, payload: proposal.payload, version: 1 } });
+    return json({
+      data: {
+        id: proposal.id,
+        payload: proposal.payload,
+        version: 1,
+        workoutAction: { kind: "recovery" },
+      },
+    });
   if (url === "/api/v1/coaching/plan/cancel") return json({ data: { cancelled: true } });
   if (url === `/api/v1/coach/conversations/${conversationId}`)
     return json({
@@ -59,6 +67,7 @@ window.fetch = (url, options = {}) => {
   throw new Error("Unexpected fixture request: " + url);
 };
 window.__coachTest = {
+  drafts: [onboardingProgrammePrompt, recordedProgressPrompt],
   requests,
   pending,
   reply(kind = "chat") {
@@ -88,6 +97,9 @@ window.__coachTest = {
       kind === "meals"
         ? {
             ...proposal,
+            base_version: requests.some(({ url }) => url === "/api/v1/coaching/plan/confirm")
+              ? 1
+              : 0,
             payload: {
               ...proposal.payload,
               scope: "nutrition_only",

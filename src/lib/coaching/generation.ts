@@ -214,13 +214,14 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
     trainingDays ?? context.profile.trainingDays ?? 3,
   );
   const policy = await planStep("configuration", () => getProgrammePolicy());
+  const targetMuscles = scope.muscles.length ? scope.muscles : context.profile.targetMuscles;
   const programmeRequest = {
     scope: requestedScope,
     goal,
     goalSource,
     minutes,
     trainingDays: requestedTrainingDays,
-    targetMuscles: scope.muscles,
+    targetMuscles,
     excludedExerciseIds,
     policy,
     daysExplicit: trainingDays !== null,
@@ -283,9 +284,10 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
       experience: context.profile.experience ?? "beginner",
       equipment: effectiveEquipment,
       sessionMinutes: minutes,
+      environment: context.profile.environment,
     },
     qualityPolicy: policy,
-    targetMuscles: scope.muscles,
+    targetMuscles,
     excludedExerciseIds,
     warmupMinutes: minutes <= 15 ? 3 : 5,
     transitionSeconds: 60,
