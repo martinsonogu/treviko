@@ -14,6 +14,7 @@ import type { Food, Recipe } from "../nutrition/schema";
 import { getProfile } from "../profile/service";
 import { profileForCoach } from "../profile/personalisation";
 import { getCoachConfig, type CoachConfig } from "../coach/config";
+import { workoutRequest } from "../coach/context";
 import { preflightScope } from "../coach/scope";
 import { safetyMessages } from "../coach/safety";
 import { listFoods, listRecipes } from "../nutrition/service";
@@ -54,6 +55,13 @@ export async function proposePlan(
 ) {
   if (containsSecret(body))
     throw new ApiError(400, "CREDENTIALS_REJECTED", "Do not submit credentials.");
+  const workout = workoutRequest(body.message);
+  if (body.scope !== "nutrition_only" && (workout.temporary || workout.profileChange))
+    throw new ApiError(
+      422,
+      "CHANGE_SCOPE",
+      "Use Coach for a one-session adjustment or open Profile to change saved preferences.",
+    );
   const config = await planStep("configuration", () => admission?.config ?? getCoachConfig());
   let release: (() => Promise<void>) | undefined;
   let createdConversationId: string | undefined;
@@ -106,7 +114,12 @@ export async function proposePlan(
           savedConversation?.messages ?? [],
           selection,
           profile.timeZone,
-          { trainingDays: profile.trainingDays },
+          {
+            trainingDays:
+              existing?.status === "active" && existing.payload.days.length
+                ? existing.payload.days.length
+                : profile.trainingDays,
+          },
         );
       if (workoutEvidence?.status !== "found" || !workoutEvidence.progression)
         throw new ApiError(
