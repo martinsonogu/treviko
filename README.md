@@ -139,4 +139,21 @@ Read [CONTRIBUTING](CONTRIBUTING.md), find an [issue](https://github.com/martins
 
 Code and documentation: [MIT](LICENSE), copyright 2026 Treviko contributors.
 
-Exercise illustrations: [CC BY 4.0](public/exercises/LICENSE.md). Dependencies and source data retain their own terms. The code licence does not grant trademark rights in Treviko branding.
+The 48 authorised exercise illustrations use [CC BY 4.0](public/exercises/LICENSE.md). Dependencies and source data retain their own terms.
+
+### Treviko branding
+
+The Treviko project owner generated the original branding artwork using their ChatGPT account. To the extent of the rights they hold, the owner permits redistribution of the following assets as part of the original Treviko project, including commercial redistribution and technical modifications required for packaging, resizing, and deployment:
+
+- `public/branding/treviko-source.png`
+- `public/branding/treviko-logo.png`
+- `public/icons/treviko-192.png`
+- `public/icons/treviko-512.png`
+- `public/icons/treviko-maskable-512.png`
+- `src/app/favicon.ico` (the current Treviko version)
+
+Retain applicable branding and attribution notices. Independently branded forks must replace the Treviko branding. This permission grants no right to impersonate the official Treviko service at `https://treviko.fit` or imply endorsement or affiliation. The MIT licence for the application code and documentation excludes the artwork and icons listed above.
+
+### Historical Next.js scaffold
+
+The original `src/app/favicon.ico` and `public/{file,globe,next,vercel,window}.svg` in commit `bacfd62` match the Next.js v16.4.5 scaffold. The current tree has a Treviko favicon and omits the five starter SVGs. The upstream copyright and permission notice is retained in [Third-party notices](THIRD_PARTY_NOTICES.txt).
