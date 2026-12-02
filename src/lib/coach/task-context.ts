@@ -7,6 +7,8 @@ export const isTaskAcceptance = (message: string) =>
   );
 const trainingRequest =
   /\b(?:i (?:want|need)|(?:create|build|make|give) (?:me|my|a|an|the)|can (?:you|we) (?:create|build|make))\b[\s\S]{0,180}\b(?:workout|training plan|programme|program|weekly routine)\b/i;
+const recurringShorteningRequest =
+  /^(?:please\s+)?(?:make\s+(?:every|all(?: my)?)\s+(?:workouts?|sessions?)\s+shorter|shorten\s+(?:every|all(?: my)?)\s+(?:workouts?|sessions?))[.!?]*$/i;
 const nutritionRequest =
   /\b(?:create|make|plan|want|need)\b[\s\S]{0,100}\b(?:meal plan|meals|nutrition plan)\b/i;
 const offer =
@@ -29,7 +31,7 @@ export function directTaskScope(message: string): PlanScope | null {
     !/\bi (?:want|need)\b/i.test(message)
   )
     return null;
-  const training = trainingRequest.test(message),
+  const training = trainingRequest.test(message) || recurringShorteningRequest.test(message.trim()),
     nutrition = nutritionRequest.test(message);
   return nutrition
     ? training

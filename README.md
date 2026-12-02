@@ -7,12 +7,12 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, Supabase and the OpenAI
 ## Features
 
 - Personalised training and nutrition proposals, with explicit confirmation before saving.
-- Persistent Coach conversations, plan revisions and coaching based on recorded workout history.
+- Persistent Kivo conversations, today’s workout guidance and comparisons based on compatible recorded workouts.
 - A library of 48 exercises with anatomical illustrations, equipment filters and movement instructions.
 - Workout start/resume, set logging, completion, effort feedback and immutable training history.
 - Progress summaries based on saved sessions.
 - Account authentication, profile preferences, password recovery and account deletion.
-- Responsive desktop navigation and five-tab mobile navigation, with PWA installation support. An internet connection is required.
+- Responsive desktop and mobile navigation, with a web app manifest for compatible browsers. Workout logging and coaching require a connection.
 
 ## Getting started
 
@@ -52,7 +52,7 @@ supabase start
 supabase status
 ```
 
-Copy your local URL and keys into `.env.local`. The local stack applies the migrations in `supabase/migrations/`; check them with `supabase migration list --local`. Use the local email inbox shown by `supabase status` for signup and recovery messages.
+Copy only the local API URL, publishable key and server secret into `.env.local`. The CLI may label the keys `anon` and `service_role`. Keep the secret on the server. Restart the app after editing the file. The local stack applies the migrations in `supabase/migrations/`; check them with `supabase migration list --local`. Use the local email inbox shown by `supabase status` for signup and recovery messages. If Docker cannot be reached, open Docker Desktop and wait for `docker info` to succeed before running `supabase start` again. Run release checks against a disposable local project with synthetic data.
 
 ### Hosted development Supabase
 
@@ -104,7 +104,30 @@ Private operations use authenticated `/api/v1` handlers and Supabase ownership c
 
 Build with `npm run build` and serve with `npm run start` on a supported Node.js host. Use a separate production Supabase project and server-managed secrets.
 
-For `https://treviko.fit`, set `APP_ORIGIN=https://treviko.fit` and configure Supabase's Site URL and the three Auth redirect paths above on that origin. Rebuild after changing `NEXT_PUBLIC_*` values. Disable development fixtures, use production reference data, and configure model budgets, SMTP, backups and HTTPS. CI runs checks; it does not deploy or apply database migrations.
+For `https://treviko.fit`, set `APP_ORIGIN=https://treviko.fit` and make the hosting edge redirect HTTP and any alternate hostname to that HTTPS origin. Enable HSTS at the edge after checking HTTPS and certificate renewal. The app sets frame, content-type and referrer headers. Test authentication callbacks behind the production proxy with the correct external scheme and host.
+
+Set the Supabase Auth Site URL to `https://treviko.fit` and allow these exact URLs:
+
+- `https://treviko.fit/auth/confirm`
+- `https://treviko.fit/auth/confirm?next=/reset-password`
+- `https://treviko.fit/reset-password`
+
+Before opening signups:
+
+- Confirm the production migration history and back up the database before applying reviewed migrations. Verify a restore to a separate project.
+- Configure production email delivery and test signup, verification, recovery and expiry. Keep local and preview redirects out of the production allowlist.
+- Set production Supabase credentials and rebuild after changing `NEXT_PUBLIC_*`. Set `NUTRITION_ALLOW_FIXTURES=false` and use reviewed source-backed nutrition data.
+- Configure the AI provider model, request and daily token limits. Set current input and output prices before enabling USD caps. Monitor aggregate usage, errors and spend without collecting prompts or private account data in application logs. Redact authentication callback query strings from access logs.
+- Publish the operator’s privacy notice covering profile, workout and conversation storage, data sent to OpenAI, retention, deletion and a contact channel. Verify the deployed notice and account deletion flow.
+
+CI runs checks. Database changes and deployments are separate operations.
+
+## Known limitations
+
+- Kivo uses bounded history and compares compatible saved performances. Logged activity is not evidence of schedule adherence or a physiological change. Kivo provides general fitness and nutrition education. It is not medical care.
+- A temporary workout adaptation is advice. Plan changes require proposal confirmation. A restored Kivo reply can link to the current workout state where applicable.
+- Treviko includes a manifest and icons. It does not ship a service worker or support offline synchronisation.
+- Workout start verifies the current profile and programme on the server. A profile edit racing between the eligibility read and the database insert can leave a just-started session with the earlier prescription.
 
 ## How to contribute
 

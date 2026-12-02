@@ -189,6 +189,7 @@ test("defined local periods handle month boundaries/DST; frequency includes zero
 test("progression intent recognizes targeted questions, retains exercise follow-ups and refreshes changed scope", () => {
   for (const message of [
     "Am I getting stronger?",
+    "How am I progressing?",
     "Should I increase my chest press weight?",
     "How did my last two Upper B workouts compare?",
     "Which exercises am I improving on?",

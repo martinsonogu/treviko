@@ -325,9 +325,8 @@ test("permanent programme edits use proposals, profile edits link to Profile, an
       { role: "user", content: "I have no equipment today." },
       { role: "assistant", content: "Use the bodyweight movement for this session." },
     ];
-    const persisted = await state.send(
-      "Revise my weekly training programme to make every workout shorter.",
-    );
+    state.decision = intent();
+    const persisted = await state.send("Make every workout shorter.");
     assert.equal(persisted.kind, "proposal");
     assert.equal(state.proposals[0].admission.conversationPreferences.sessionMinutes, undefined);
     assert.equal(state.proposals[0].admission.conversationPreferences.equipment, undefined);
