@@ -9,6 +9,9 @@ import { profileForCoach } from "../profile/personalisation";
 import { getConversation, containsSecret, uuidSchema } from "./conversations";
 import { acquireSharedRequest, persistentUsageMonitor } from "./shared-ai";
 import { appendCoachTurn } from "./coach-turn";
+import { workoutRequest } from "../coach/context";
+import { currentWorkout, temporaryWorkoutAdvice } from "../coach/current-workout";
+import type { WorkoutAction } from "../coach/workout-action";
 import { workoutHistoryRequest } from "../coach/workout-history-intent";
 import { loadWorkoutEvidence } from "../coach/workout-history";
 import type { CoachInput } from "../coach/schemas";
@@ -25,7 +28,7 @@ import {
 } from "../coaching/conversation-preferences";
 import { formatResponse } from "../coach/format";
 import { buildCoachHistory } from "../coach/history";
-import { preflightScope, isConversationalGreeting } from "../coach/scope";
+import { preflightScope, isConversationalGreeting, validateScope } from "../coach/scope";
 import {
   classifyConversationAction,
   proposalScopeForIntent,
@@ -71,6 +74,21 @@ export async function persistentCoachHandler(request: Request) {
           .slice(0, 500) || undefined,
     };
     const history = buildCoachHistory(conversation.messages, body.message);
+    const workoutTurn = workoutRequest(body.message);
+    const previousUserTurn = history.findLast((entry) => entry.role === "user");
+    const nextWorkoutFollowup =
+      /^(?:what['’]s|what is) next[.!?]*$/i.test(body.message) &&
+      previousUserTurn !== undefined &&
+      workoutRequest(previousUserTurn.content).relevant;
+    if (nextWorkoutFollowup) workoutTurn.relevant = true;
+    const confirmedTraining =
+      activePlan?.status === "active" && activePlan.payload.days.length
+        ? activePlan.payload.days.length
+        : null;
+    const fullProgrammeRequested =
+      /\b(?:whole|full|weekly|entire|all)\b.*\b(?:plan|programme|training|workouts|exercises)\b/i.test(
+        body.message,
+      );
     const input: CoachInput = {
       ...coachRequestSchema.parse({ message: body.message, profile, history }),
       savedPlanContext: activePlan
@@ -83,7 +101,9 @@ export async function persistentCoachHandler(request: Request) {
             training: activePlan.payload.days.map((d) => ({
               weekday: d.weekday,
               name: d.name,
-              exerciseIds: d.exercises.map((e) => e.exerciseId),
+              ...(fullProgrammeRequested
+                ? { exerciseIds: d.exercises.map((e) => e.exerciseId) }
+                : {}),
             })),
             meals: activePlan.payload.meals.map((m) => ({ slot: m.slot, name: m.name })),
             sessionMinutes: activePlan.payload.sessionMinutes,
@@ -92,10 +112,28 @@ export async function persistentCoachHandler(request: Request) {
     };
     const monitor = persistentUsageMonitor(context.userId, config);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(config.requestTimeoutMs)]);
-    const historySelection = workoutHistoryRequest(body.message, history);
+    const historyRequest = workoutHistoryRequest(body.message, history);
+    const historySelection =
+      workoutTurn.relevant &&
+      historyRequest &&
+      !historyRequest.progression &&
+      !historyRequest.completionCheck &&
+      !historyRequest.compare &&
+      !historyRequest.adjustPlan &&
+      !/\b(?:last|latest|previous|history|yesterday|recorded|logged)\b/i.test(body.message)
+        ? null
+        : historyRequest;
     let routed: ConversationIntent | undefined;
     let clarification: string | undefined;
-    if ((body.conversationFirst || historySelection) && !preflightScope(input)) {
+    let guidance: string | undefined;
+    let workoutAction: WorkoutAction | undefined;
+    if (
+      (body.conversationFirst ||
+        historySelection ||
+        workoutTurn.relevant ||
+        workoutTurn.profileChange) &&
+      !preflightScope(input)
+    ) {
       const unavailable = configurationMessage(config);
       if (unavailable) throw new ApiError(503, "AI_NOT_CONFIGURED", unavailable);
       const reference = body.proposalId ?? latestProposalReference(conversation.messages);
@@ -131,7 +169,53 @@ export async function persistentCoachHandler(request: Request) {
         monitor,
         signal,
       );
+      const validated = validateScope(scopeSchema.strip().parse(routed));
+      const allowed = ["allowed", "ambiguous"].includes(validated.outcome);
+      const trainingTopic =
+        validated.topic === "fitness" ||
+        validated.topic === "mixed" ||
+        validated.outcome === "ambiguous";
+      const sessionOnly = workoutTurn.temporary && trainingTopic;
+      if (allowed && workoutTurn.profileChange) {
+        guidance =
+          "Open saved preferences to make that change. Your saved profile and training plan are unchanged.";
+        workoutAction = { kind: "profile" };
+      } else if (allowed && trainingTopic && workoutTurn.relevant && !workoutTurn.persistent) {
+        const workout = await currentWorkout(context, activePlan, saved, workoutTurn).catch(
+          () => null,
+        );
+        input.currentWorkout = workout?.context ?? { status: "unavailable" };
+        workoutAction = workout?.action ?? { kind: "training" };
+        if (
+          workout?.context.temporary?.equipment &&
+          workout.context.workout?.exercises.some((item) => !item.eligible) &&
+          workoutAction.kind === "start"
+        )
+          workoutAction = { kind: "training" };
+        if (
+          nextWorkoutFollowup &&
+          workout?.context.status === "resume" &&
+          workout.context.workout
+        ) {
+          guidance = `Resume ${workout.context.workout.name}, your unfinished workout. Open the saved session to continue logging.`;
+        }
+        if (
+          sessionOnly &&
+          (workoutTurn.minutes !== undefined ||
+            workoutTurn.facts.equipment !== undefined ||
+            workoutTurn.facts.excludedEquipment?.length ||
+            !workout?.context.workout)
+        ) {
+          guidance = temporaryWorkoutAdvice(input.currentWorkout);
+        } else if (
+          !historySelection &&
+          ["unavailable", "no_plan", "recovery"].includes(input.currentWorkout.status)
+        ) {
+          clarification = temporaryWorkoutAdvice(input.currentWorkout);
+        }
+      }
       if (
+        !guidance &&
         historySelection &&
         ["allowed", "ambiguous"].includes(routed.outcome) &&
         routed.safety === "none" &&
@@ -144,7 +228,7 @@ export async function persistentCoachHandler(request: Request) {
           conversation.messages,
           historySelection,
           saved.timeZone,
-          { trainingDays: saved.trainingDays },
+          { trainingDays: confirmedTraining ?? saved.trainingDays },
         );
       const task = buildTaskContext(input);
       const contextual = contextualTaskScope(
@@ -154,10 +238,12 @@ export async function persistentCoachHandler(request: Request) {
         Boolean(activePlan),
       );
       if (
-        contextual === "review" ||
-        (task.acceptance &&
-          preview?.status === "pending" &&
-          new Date(preview.expires_at).getTime() <= Date.now())
+        !sessionOnly &&
+        !workoutTurn.profileChange &&
+        (contextual === "review" ||
+          (task.acceptance &&
+            preview?.status === "pending" &&
+            new Date(preview.expires_at).getTime() <= Date.now()))
       ) {
         const review = selectedPreview ?? preview!;
         const { error } = await appendCoachTurn(
@@ -190,8 +276,15 @@ export async function persistentCoachHandler(request: Request) {
         );
       }
       const scope =
+        contextual === "review" ||
+        sessionOnly ||
+        workoutTurn.profileChange ||
+        (workoutTurn.relevant && !workoutTurn.persistent && !historySelection?.adjustPlan) ||
         isConversationalGreeting(input.message) ||
-        (historySelection && !historySelection.adjustPlan && !task.direct)
+        (historySelection &&
+          !historySelection.adjustPlan &&
+          !task.direct &&
+          !workoutTurn.persistent)
           ? null
           : task.acceptance && !contextual
             ? null
@@ -256,27 +349,37 @@ export async function persistentCoachHandler(request: Request) {
         }
       }
     }
-    const result = clarification
+    const result = guidance
       ? {
           httpStatus: 200,
           body: formatResponse({
-            message: clarification,
-            category: "ambiguous",
-            status: "clarification",
+            message: guidance,
+            category: "fitness",
+            status: "ok",
             mode: "policy",
           }),
         }
-      : await runCoach(
-          input,
-          config,
-          () => {
-            const provider = createOpenAIProvider(config, monitor);
-            return routed
-              ? { ...provider, classify: async () => scopeSchema.strip().parse(routed) }
-              : provider;
-          },
-          signal,
-        );
+      : clarification
+        ? {
+            httpStatus: 200,
+            body: formatResponse({
+              message: clarification,
+              category: "ambiguous",
+              status: "clarification",
+              mode: "policy",
+            }),
+          }
+        : await runCoach(
+            input,
+            config,
+            () => {
+              const provider = createOpenAIProvider(config, monitor);
+              return routed
+                ? { ...provider, classify: async () => scopeSchema.strip().parse(routed) }
+                : provider;
+            },
+            signal,
+          );
     if (result.httpStatus === 200) {
       if (containsSecret(result.body.message))
         throw new ApiError(
@@ -305,7 +408,16 @@ export async function persistentCoachHandler(request: Request) {
         );
     }
     return NextResponse.json(
-      { ...result.body, conversationId: body.conversationId, saved: result.httpStatus === 200 },
+      {
+        ...result.body,
+        ...(workoutAction &&
+        result.httpStatus === 200 &&
+        ["ok", "clarification"].includes(result.body.status)
+          ? { workoutAction }
+          : {}),
+        conversationId: body.conversationId,
+        saved: result.httpStatus === 200,
+      },
       {
         status: result.httpStatus,
         headers: {

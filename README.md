@@ -7,12 +7,12 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, Supabase and the OpenAI
 ## Features
 
 - Personalised training and nutrition proposals, with explicit confirmation before saving.
-- Persistent Coach conversations, plan revisions and coaching based on recorded workout history.
+- Persistent Kivo conversations, today’s workout guidance and comparisons based on compatible recorded workouts.
 - A library of 48 exercises with anatomical illustrations, equipment filters and movement instructions.
 - Workout start/resume, set logging, completion, effort feedback and immutable training history.
 - Progress summaries based on saved sessions.
 - Account authentication, profile preferences, password recovery and account deletion.
-- Responsive desktop navigation and five-tab mobile navigation, with PWA installation support. An internet connection is required.
+- Responsive desktop and mobile navigation, with a web app manifest for compatible browsers. Workout logging and coaching require a connection.
 
 ## Getting started
 
@@ -52,7 +52,7 @@ supabase start
 supabase status
 ```
 
-Copy your local URL and keys into `.env.local`. The local stack applies the migrations in `supabase/migrations/`; check them with `supabase migration list --local`. Use the local email inbox shown by `supabase status` for signup and recovery messages.
+Copy only the local API URL, publishable key and server secret into `.env.local`. The CLI may label the keys `anon` and `service_role`. Keep the secret on the server. Restart the app after editing the file. The local stack applies the migrations in `supabase/migrations/`; check them with `supabase migration list --local`. Use the local email inbox shown by `supabase status` for signup and recovery messages. If Docker cannot be reached, open Docker Desktop and wait for `docker info` to succeed before running `supabase start` again. Run release checks against a disposable local project with synthetic data.
 
 ### Hosted development Supabase
 
@@ -104,7 +104,32 @@ Private operations use authenticated `/api/v1` handlers and Supabase ownership c
 
 Build with `npm run build` and serve with `npm run start` on a supported Node.js host. Use a separate production Supabase project and server-managed secrets.
 
-For `https://treviko.fit`, set `APP_ORIGIN=https://treviko.fit` and configure Supabase's Site URL and the three Auth redirect paths above on that origin. Rebuild after changing `NEXT_PUBLIC_*` values. Disable development fixtures, use production reference data, and configure model budgets, SMTP, backups and HTTPS. CI runs checks; it does not deploy or apply database migrations.
+For `https://treviko.fit`, set `APP_ORIGIN=https://treviko.fit` and make the hosting edge redirect HTTP and any alternate hostname to that HTTPS origin. Enable HSTS at the edge after checking HTTPS and certificate renewal. The app sets frame, content-type and referrer headers. Test authentication callbacks behind the production proxy with the correct external scheme and host.
+
+Set the Supabase Auth Site URL to `https://treviko.fit` and allow these exact URLs:
+
+- `https://treviko.fit/auth/confirm`
+- `https://treviko.fit/auth/confirm?next=/reset-password`
+- `https://treviko.fit/reset-password`
+
+Before opening signups:
+
+- Confirm the production migration history and back up the database before applying reviewed migrations. Verify a restore to a separate project.
+- Configure production email delivery and test signup, verification, recovery and expiry. Keep local and preview redirects out of the production allowlist.
+- Set production Supabase credentials and rebuild after changing `NEXT_PUBLIC_*`. Set `NUTRITION_ALLOW_FIXTURES=false` and use reviewed source-backed nutrition data.
+- Configure the AI provider model, request and daily token limits. Set current input and output prices before enabling USD caps. Monitor aggregate usage, errors and spend without collecting prompts or private account data in application logs. Redact authentication callback query strings from access logs.
+- Publish the operator’s privacy notice covering profile, workout and conversation storage, data sent to OpenAI, retention, deletion and a contact channel. Verify the deployed notice and account deletion flow.
+
+CI runs checks. Database changes and deployments are separate operations.
+
+## Known limitations
+
+- Kivo uses bounded history and compares compatible saved performances. Logged activity is not evidence of schedule adherence or a physiological change. Kivo provides general fitness and nutrition education. It is not medical care.
+- A temporary workout adaptation is advice. Plan changes require proposal confirmation. An eligible restored Kivo reply can link to the current workout state. Original action links from historical replies are not stored.
+- Treviko includes a manifest and icons. It does not ship a service worker or support offline synchronisation.
+- Workout start verifies the current profile and programme on the server. A profile edit racing between the eligibility read and the database insert can leave a just-started session with the earlier prescription.
+
+- Local sign-out and sign-in were checked with real authentication. Forced token expiry and production email recovery still need staging verification.
 
 ## How to contribute
 
@@ -114,4 +139,22 @@ Read [CONTRIBUTING](CONTRIBUTING.md), find an [issue](https://github.com/martins
 
 Code and documentation: [MIT](LICENSE), copyright 2026 Treviko contributors.
 
-Exercise illustrations: [CC BY 4.0](public/exercises/LICENSE.md). Dependencies and source data retain their own terms. The code licence does not grant trademark rights in Treviko branding.
+The 48 authorised exercise illustrations use [CC BY 4.0](public/exercises/LICENSE.md). Dependencies and source data retain their own terms.
+
+### Treviko branding
+
+The Treviko project owner generated the original branding artwork using their ChatGPT account. To the extent of the rights they hold, the owner permits redistribution of the following assets as part of the original Treviko project, including commercial redistribution and technical modifications required for packaging, resizing, and deployment:
+
+- `public/branding/treviko-source.png`
+- `public/branding/treviko-logo.png`
+- `public/icons/treviko-192.png`
+- `public/icons/treviko-512.png`
+- `public/icons/treviko-maskable-512.png`
+- `src/app/apple-icon.png`
+- `src/app/favicon.ico` (the current Treviko version)
+
+Retain applicable branding and attribution notices. Independently branded forks must replace the Treviko branding. This permission grants no right to impersonate the official Treviko service at `https://treviko.fit` or imply endorsement or affiliation. The MIT licence for the application code and documentation excludes the artwork and icons listed above.
+
+### Historical Next.js scaffold
+
+The original `src/app/favicon.ico` and `public/{file,globe,next,vercel,window}.svg` in commit `bacfd62` match the Next.js v16.4.5 scaffold. The current tree has a Treviko favicon and omits the five starter SVGs. The upstream copyright and permission notice is retained in [Third-party notices](THIRD_PARTY_NOTICES.txt).

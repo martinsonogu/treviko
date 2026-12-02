@@ -54,7 +54,7 @@ export function progressionPlanRequestMessage(
 function progressionQuestion(text: string) {
   return (
     isProgressionPlanRequest(text) ||
-    /\b(?:am i getting stronger|which exercises.*improv\w*|should i (?:increase|add|raise).*weight|what should i (?:change|improve).*next|consistent.*train(?:ing)?|lifting more.*last month|adjust my plan.*progress)\b/.test(
+    /\b(?:am i getting stronger|how am i progressing|which exercises.*improv\w*|should i (?:increase|add|raise).*weight|what should i (?:change|improve).*next|consistent.*train(?:ing)?|lifting more.*last month|adjust my plan.*progress)\b/.test(
       text,
     ) ||
     (/\b(?:upper|lower)(?: body)? [ab]\b/.test(text) &&

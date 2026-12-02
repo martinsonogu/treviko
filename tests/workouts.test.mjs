@@ -22,7 +22,7 @@ test('actual performance permits optional load, added sets and timed movements b
  const packet={version:1,operationId:crypto.randomUUID(),action:'finish',confirm:true,performance};assert.equal(schema.updateSchema.safeParse(packet).success,false);assert.equal(schema.updateSchema.safeParse({...packet,action:'discard',confirm:false}).success,false);
 });
 test('start snapshots an active saved plan, takes profile units, scopes reads and reuses the retry key',async()=>{
- const db=database([{data:null},{data:null},{data:{units:'imperial'}}]);let captured;
+ const db=database([{data:null},{data:null},{data:{units:'imperial'}},{data:{equipment:['dumbbells']}},{data:{}}]);let captured;
  await stubs([[plans,'getActivePlan',async()=>plan],[admin,'createAdminSupabase',()=>({rpc:async(name,body)=>{assert.equal(name,'start_workout_session');captured=body;return {data:{...session,load_unit:'lb'}};}})]],async()=>{const result=await service.startWorkout({userId,db},input);assert.equal(result.load_unit,'lb');});
  assert.equal(captured.p_user,userId);assert.equal(captured.p_key,input.startKey);assert.deepEqual(captured.p_snapshot,snapshot);assert.equal(captured.p_performance.exercises[0].sets[0].load,null);assert.ok(db.calls.filter(row=>row[1]==='eq'&&row[2]==='user_id').every(row=>row[3]===userId));
  for(const result of [session,{...session,status:'completed',finished_at:'2026-11-05T10:05:00Z'}])await stubs([[plans,'getActivePlan',()=>assert.fail('Idempotent retry must not depend on the current plan')]],async()=>assert.equal((await service.startWorkout({userId,db:database([{data:result}])},input)).id,session.id));
@@ -52,4 +52,45 @@ test('workout API rejects unauthenticated, cross-origin and invalid writes befor
  });assert.equal(writes,1);
  const Page=load('src/app/(experience)/training/workouts/[id]/page.tsx').default;assert.ok(Page);
  assert.ok(withAppRouter(React.createElement('div')));
+});
+
+test('workout start rechecks changed equipment and keeps an existing snapshot resumable', async () => {
+  const { POST } = load('src/app/api/v1/workouts/route.ts');
+  const currentPlan = structuredClone(plan);
+  currentPlan.payload.days[1].exercises[0].exerciseId = 'bodyweight-squat';
+  let rows;
+  let writes = 0;
+  const request = (weekday) => new Request('http://localhost:3000/api/v1/workouts', {
+    method: 'POST',
+    headers: {'Origin': 'http://localhost:3000', 'Content-Type': 'application/json'},
+    body: JSON.stringify({...input, weekday}),
+  });
+  const profileRows = [{data: {}}, {data: {equipment: []}}, {data: {}}];
+  await stubs([
+    [auth, 'requireUser', async () => ({userId, db: database(rows)})],
+    [plans, 'getActivePlan', async () => currentPlan],
+    [cache, 'refreshWorkoutPages', () => {}],
+    [admin, 'createAdminSupabase', () => ({rpc: async (_name, body) => {
+      writes++;
+      return {data: {...session, weekday: body.p_weekday, snapshot: body.p_snapshot, performance: body.p_performance}};
+    }})],
+  ], async () => {
+    rows = [{data: null}, {data: null}, ...profileRows];
+    const incompatible = await POST(request(1));
+    assert.equal(incompatible.status, 422);
+    const {error} = await incompatible.json();
+    assert.equal(error.code, 'WORKOUT_INCOMPATIBLE');
+    assert.match(error.message, /Goblet Squat requires equipment/);
+    assert.equal(writes, 0);
+
+    rows = [{data: null}, {data: null}, ...profileRows];
+    assert.equal((await POST(request(4))).status, 200);
+    assert.equal(writes, 1);
+
+    rows = [{data: null}, {data: session}];
+    const resumed = await POST(request(1));
+    assert.equal(resumed.status, 200);
+    assert.deepEqual((await resumed.json()).data.snapshot, JSON.parse(JSON.stringify(session.snapshot)));
+    assert.equal(writes, 1);
+  });
 });

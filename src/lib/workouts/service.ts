@@ -1,5 +1,8 @@
 import 'server-only';
 import {resolveActiveWorkout} from './training-state';
+import {workoutBlocks} from './eligibility';
+import {friendlyWorkoutName} from './presentation';
+import {getProfile} from '../profile/service';
 import {supportsExternalLoad} from './measurement';
 import {z} from 'zod';
 import type {AuthContext} from '../auth/session';
@@ -39,8 +42,10 @@ export async function startWorkout(context:AuthContext,input:unknown){
  const active=await context.db.from('workout_sessions').select(columns).eq('user_id',context.userId).eq('status','in_progress').maybeSingle();databaseError(active.error);if(active.data)return sessionSchema.parse(active.data);
  const plan=await getActivePlan(context);if(!plan||plan.status!=='active'||plan.id!==body.planId)throw new ApiError(422,'NO_ACTIVE_PLAN','Save an active training plan before starting a workout.');if(plan.version!==body.planVersion)throw new ApiError(409,'VERSION_CONFLICT','Your plan changed. Reload Training before starting.');
  const snapshot=snapshotDay(plan,body.weekday);
- const profile=await context.db.from('profiles').select('units').eq('user_id',context.userId).single();databaseError(profile.error);if(!profile.data)throw new ApiError(503,'PROFILE_UNAVAILABLE','Your units could not load. Retry before starting.');
- const {data,error}=await createAdminSupabase().rpc('start_workout_session',{p_user:context.userId,p_plan:plan.id,p_plan_version:plan.version,p_weekday:body.weekday,p_key:body.startKey,p_snapshot:snapshot,p_performance:emptyPerformance(snapshot),p_unit:profile.data.units==='imperial'?'lb':'kg'});databaseError(error);return sessionSchema.parse(data);
+ const profile=await getProfile(context);
+ const blocked=workoutBlocks(plan,profile)[body.weekday];
+ if(blocked)throw new ApiError(422,'WORKOUT_INCOMPATIBLE',`${friendlyWorkoutName(snapshot.title)}: ${blocked} Open Training to review this workout with Kivo.`);
+ const {data,error}=await createAdminSupabase().rpc('start_workout_session',{p_user:context.userId,p_plan:plan.id,p_plan_version:plan.version,p_weekday:body.weekday,p_key:body.startKey,p_snapshot:snapshot,p_performance:emptyPerformance(snapshot),p_unit:profile.units==='imperial'?'lb':'kg'});databaseError(error);return sessionSchema.parse(data);
 }
 export async function updateWorkout(context:AuthContext,id:string,input:unknown){
  z.string().uuid().parse(id);const body=updateSchema.parse(input);const current=await getWorkout(context,id);

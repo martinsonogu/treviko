@@ -1,3 +1,5 @@
+import { getTrainingState } from "@/lib/workouts/training-read";
+import TrainingRefresh from "@/components/workouts/TrainingRefresh";
 import { SessionUnavailableError } from "@/lib/auth/session";
 import ReloadButton from "@/components/layout/ReloadButton";
 import Link from "next/link";
@@ -27,7 +29,7 @@ export function PublicLanding() {
           <Link className="button light" href="/signup">
             Get started →
           </Link>
-          <Link className="button secondary" href="/training">
+          <Link className="button secondary" href="/training?view=library#training-library">
             Explore exercises
           </Link>
         </div>
@@ -89,5 +91,11 @@ export async function HomeContent() {
       </section>
     );
   }
-  return <DailyDashboard view={view} />;
+  const training = await getTrainingState(context, view).catch(() => null);
+  return (
+    <>
+      <TrainingRefresh timeZone={training?.timeZone} localDate={training?.localDate} />
+      <DailyDashboard view={view} training={training} stateRevision={crypto.randomUUID()} />
+    </>
+  );
 }

@@ -16,7 +16,7 @@ Keep unrelated formatting, generated files and dependency updates out of the cha
 
 Use Node.js 24 and `npm ci`. Husky installs the pre-commit hook for local Git checkouts. It skips CI, production-only installs and source archives without `.git`. Run `npm run prepare` if dependencies were installed before the hook was configured.
 
-The hook runs ESLint and Prettier checks on applicable staged files; it does not run the full suite or build. To fix formatting, format only your intended files, review the diff and stage them again:
+The hook runs ESLint and Prettier checks on applicable staged files, separately from the full suite and build. Repository-wide Prettier still has legacy formatting debt. To fix formatting, format only your intended files, review the diff and stage them again:
 
 ```sh
 npm run format -- path/to/file.tsx
@@ -42,7 +42,7 @@ npm run test:typing
 npm run test:workouts
 ```
 
-Set `CHROME_BIN` if Chrome/Chromium is not at the scripts' default macOS path. Report tested viewport sizes and whether transport was mocked; distinguish browser emulation from physical-device testing.
+Use `NAV_FIXTURE=coach npm run test:navigation` or `NAV_FIXTURE=settings npm run test:navigation` to check those layouts. Set `CHROME_BIN` if Chrome/Chromium is not at the scripts' default macOS path. Report tested viewport sizes and whether transport was mocked; distinguish browser emulation from physical-device testing.
 
 For the opt-in local integration test, start local Supabase and the app, set local credentials in `.env.local`, then run:
 
@@ -50,7 +50,9 @@ For the opt-in local integration test, start local Supabase and the app, set loc
 TREVIKO_LOCAL_INTEGRATION=true APP_ORIGIN=http://localhost:3000 npm run test:integration
 ```
 
-This test creates disposable local test users. Do not point it at production.
+This test uses real local Auth and PostgREST and creates two temporary users for cross-account isolation and deletion checks. It uses loopback URLs and sends no valid AI request. For a source-only check, the regular suite uses an in-memory Postgres runtime and mocked providers.
+
+For a beta candidate, separately check signup and verification through the local email inbox, then onboarding, proposal confirmation, starting and resuming a workout, partial and full completion, History, Progress, preference review, conversation restore, and sign-out and sign-in. Use synthetic accounts. Record authenticated and mocked browser results separately. Run paid AI checks only on an approved development project with explicit request and token caps.
 
 ## Review boundaries
 

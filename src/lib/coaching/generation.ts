@@ -12,6 +12,7 @@ import { exercises } from "../exercises";
 import { ApiError } from "../api/http";
 import { preflightScope, validateScope, scopeInstructions } from "../coach/scope";
 import { safetyMessages } from "../coach/safety";
+import { workoutRequest } from "../coach/context";
 import { coachRequestSchema } from "../coach/schemas";
 import { configurationMessage, type CoachConfig } from "../coach/config";
 import { createStructuredCaller, ProviderFailure } from "../coach/provider";
@@ -102,7 +103,10 @@ export async function generatePlanProposal(
         equipment: savedPreferences.equipment,
         trainingFrequency: savedPreferences.trainingFrequency,
       },
-      history: context.history,
+      history: context.history.filter((row, index, history) => {
+        const turn = row.role === "user" ? row : history[index - 1];
+        return turn?.role !== "user" || !workoutRequest(turn.content).temporary;
+      }),
     }),
   );
   const fast = preflightScope({ ...input, profile: savedPreferences });
@@ -121,7 +125,7 @@ export async function generatePlanProposal(
       planIntentSchema,
       scopeInstructions +
         `
-Also identify plan intent. trainingRequested/nutritionRequested refer to the CURRENT user message and its outstanding request/offer in the supplied owned history. An acceptance or clarification answer continues that request, not a new generic advice question. A vague personal plan defaults to training (trainingRequested=true,nutritionRequested=false). Workout/programme/muscle-building requests alone never opt into meals, even if profile/history includes diet. Meal planning alone needs no workouts. Combined requests explicitly ask for both. requestedGoal, availableMinutes and trainingDays must be null unless explicitly requested or corrected by the user; do not copy saved values. For a follow-up, carry explicit USER availability/equipment/goal declarations from this conversation; never copy assistant guesses. availableEquipment is null unless the user explicitly confirms a current equipment list/subset; never infer a pulldown station from a cable machine. excludedExerciseIds include ONLY explicitly excluded known exercises. Preserve safety and injection classification.`,
+Also identify plan intent. trainingRequested/nutritionRequested refer to the CURRENT user message and its outstanding request/offer in the supplied owned history. An acceptance or clarification answer continues that request, not a new generic advice question. A vague personal plan defaults to training (trainingRequested=true,nutritionRequested=false). Workout/programme/muscle-building requests alone never opt into meals, even if profile/history includes diet. Meal planning alone needs no workouts. Combined requests explicitly ask for both. requestedGoal, availableMinutes and trainingDays must be null unless explicitly requested or corrected by the user; do not copy saved values. For a follow-up, carry explicit USER availability/equipment/goal declarations from this conversation; never copy assistant guesses. Ignore prior limits stated only for today or a single session when planning the recurring programme. availableEquipment is null unless the user explicitly confirms a current equipment list/subset; never infer a pulldown station from a cable machine. excludedExerciseIds include ONLY explicitly excluded known exercises. Preserve safety and injection classification.`,
       {
         message: input.message,
         history: input.history,
@@ -183,10 +187,14 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
   const trainingProfile = { ...context.profile, equipment: effectiveEquipment };
   const activeGoal = context.existing?.payload.primaryGoal;
   const previewGoal = context.proposalUnderReview?.primaryGoal;
+  const preferredSavedGoal = /\buse my (?:primary )?saved training goal\b/i.test(context.message)
+    ? context.profile.goals[0]
+    : undefined;
   const goal =
     context.goal ??
     requestedGoal ??
     context.conversationGoal ??
+    preferredSavedGoal ??
     previewGoal ??
     activeGoal ??
     context.profile.goals[0] ??
@@ -194,13 +202,15 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
   const goalSource =
     context.goal || requestedGoal || context.conversationGoal
       ? ("request" as const)
-      : previewGoal
-        ? (context.proposalUnderReview?.goalSource ?? ("request" as const))
-        : activeGoal
-          ? ("active_plan" as const)
-          : context.profile.goals.length
-            ? ("profile" as const)
-            : ("default" as const);
+      : preferredSavedGoal
+        ? ("profile" as const)
+        : previewGoal
+          ? (context.proposalUnderReview?.goalSource ?? ("request" as const))
+          : activeGoal
+            ? ("active_plan" as const)
+            : context.profile.goals.length
+              ? ("profile" as const)
+              : ("default" as const);
   const minutes = Math.min(
     context.profile.sessionMinutes ?? 30,
     availableMinutes ?? context.profile.sessionMinutes ?? 30,
@@ -210,13 +220,14 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
     trainingDays ?? context.profile.trainingDays ?? 3,
   );
   const policy = await planStep("configuration", () => getProgrammePolicy());
+  const targetMuscles = scope.muscles.length ? scope.muscles : context.profile.targetMuscles;
   const programmeRequest = {
     scope: requestedScope,
     goal,
     goalSource,
     minutes,
     trainingDays: requestedTrainingDays,
-    targetMuscles: scope.muscles,
+    targetMuscles,
     excludedExerciseIds,
     policy,
     daysExplicit: trainingDays !== null,
@@ -279,9 +290,10 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
       experience: context.profile.experience ?? "beginner",
       equipment: effectiveEquipment,
       sessionMinutes: minutes,
+      environment: context.profile.environment,
     },
     qualityPolicy: policy,
-    targetMuscles: scope.muscles,
+    targetMuscles,
     excludedExerciseIds,
     warmupMinutes: minutes <= 15 ? 3 : 5,
     transitionSeconds: 60,

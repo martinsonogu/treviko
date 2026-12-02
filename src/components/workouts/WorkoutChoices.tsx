@@ -1,15 +1,86 @@
-import {resolveActiveWorkout} from '@/lib/workouts/training-state';
-import Link from 'next/link';
-import {exercises} from '@/lib/exercises';
-import type {ActivePlan} from '@/lib/coaching/schema';
-import type {WorkoutSession} from '@/lib/workouts/schema';
-import {completedSets} from '@/lib/workouts/schema';
-import {friendlyWorkoutName,isSplitWorkoutName,countLabel,splitWorkoutExplanation} from '@/lib/workouts/presentation';
-import {weekdays} from '@/lib/coaching/today';
-import WorkoutSessionActions from './WorkoutSessionActions';
-export default function WorkoutChoices({plan,active:suppliedActive,count,needsReview=false,today,previous={},stateRevision}:{plan:ActivePlan|null;active:WorkoutSession|null;count:number;needsReview?:boolean;today?:number;previous?:Record<number,WorkoutSession>;stateRevision?:string}){
- const active=resolveActiveWorkout(suppliedActive,Object.values(previous));
- return <section className="card cardbody stack workoutHub" aria-label="Start or resume a workout"><div className="sectionheading"><h2>{active?'Continue your workout':'Choose your workout'}</h2><Link className="textbutton" href="/training/history">Training history · {count}</Link></div>{active?<div className="resumeWorkout"><h3>{friendlyWorkoutName(active.snapshot.title)}</h3><p>{countLabel(completedSets(active.performance),'completed set')} saved. Resume this unfinished workout before starting another.</p><Link className="button" href={`/training/workouts/${active.id}`}>Resume workout →</Link></div>:null}{plan?.status==='active'&&plan.payload.days.length?<>{needsReview?<p className="notice">Review your exercises with Kivo before starting a new workout. Your plan details are below.</p>:<><p className="muted">Start a session from your saved plan. Record what you actually do as you train.</p>{plan.payload.days.some(day=>isSplitWorkoutName(day.name))&&<p className="workoutNameHelp">{splitWorkoutExplanation}</p>}<div className="workoutStarts">{[...plan.payload.days].sort((a,b)=>today?((a.weekday-today+7)%7)-((b.weekday-today+7)%7):a.weekday-b.weekday).map(day=>{const muscles=workoutMuscles(day.exercises);return <article key={day.weekday} className={day.weekday===today?'scheduledToday':undefined}><p className="eyebrow">{day.weekday===today?'TODAY · ':''}{weekdays[day.weekday-1]}</p><h3>{friendlyWorkoutName(day.name)}</h3>{muscles.length>0&&<p className="workoutMuscles">{muscles.join(' · ')}</p>}<p className="muted">{countLabel(day.exercises.length,'exercise')}{day.estimatedMinutes?` · About ${day.estimatedMinutes} min (plan estimate)`:''}</p><WorkoutSessionActions planId={plan.id} planVersion={plan.version} weekday={day.weekday} name={friendlyWorkoutName(day.name)} active={active} previous={previous[day.weekday]??null} stateRevision={stateRevision}/></article>;})}</div></>}</>:<p>Confirm an active training plan with Kivo to start logging workouts.</p>}<p className="workoutSnapshotHelp muted">Each workout keeps the prescription you started with, even if your plan changes later.</p></section>;
+import Link from "next/link";
+import { exercises } from "@/lib/exercises";
+import type { TrainingState } from "@/lib/workouts/training-state";
+import {
+  friendlyWorkoutName,
+  isSplitWorkoutName,
+  countLabel,
+  splitWorkoutExplanation,
+} from "@/lib/workouts/presentation";
+import { weekdays } from "@/lib/coaching/today";
+import CurrentWorkout from "./CurrentWorkout";
+import WorkoutSessionActions from "./WorkoutSessionActions";
+
+export default function WorkoutChoices({
+  state,
+  count,
+  stateRevision,
+}: {
+  state: TrainingState;
+  count: number;
+  stateRevision?: string;
+}) {
+  const { primary, today, slots } = state;
+  const otherSlots = slots.filter((slot) =>
+    primary.kind === "resume"
+      ? slot.day.weekday !== primary.session.weekday || primary.session.plan_id !== state.plan?.id
+      : slot !== today,
+  );
+  return (
+    <section
+      id="workout-choices"
+      className="card cardbody stack workoutHub"
+      aria-label="Start or resume a workout"
+    >
+      <div className="sectionheading">
+        <h2>{primary.kind === "resume" ? "Continue your workout" : "Today’s training"}</h2>
+        <Link className="textbutton" href="/training/history">
+          Training history · {count}
+        </Link>
+      </div>
+      <CurrentWorkout state={state} stateRevision={stateRevision} training />
+      {primary.kind === "no_plan" && (
+        <p>Confirm an active training plan with Kivo to start logging workouts.</p>
+      )}
+      {otherSlots.length > 0 && (
+        <details open={primary.kind === "recovery" || undefined}>
+          <summary>Other scheduled workouts</summary>
+          {slots.some((slot) => isSplitWorkoutName(slot.day.name)) && (
+            <p className="workoutNameHelp">{splitWorkoutExplanation}</p>
+          )}
+          <div className="workoutStarts">
+            {otherSlots.map((slot) => {
+              const { day } = slot;
+              const muscles = workoutMuscles(day.exercises);
+              return (
+                <article key={day.weekday}>
+                  <p className="eyebrow">{weekdays[day.weekday - 1]}</p>
+                  <h3>{friendlyWorkoutName(day.name)}</h3>
+                  {muscles.length > 0 && <p className="workoutMuscles">{muscles.join(" · ")}</p>}
+                  <p className="muted">
+                    {countLabel(day.exercises.length, "exercise")}
+                    {day.estimatedMinutes
+                      ? ` · About ${day.estimatedMinutes} min (plan estimate)`
+                      : ""}
+                  </p>
+                  <WorkoutSessionActions state={state} slot={slot} stateRevision={stateRevision} />
+                </article>
+              );
+            })}
+          </div>
+        </details>
+      )}
+    </section>
+  );
 }
 
-export function workoutMuscles(items:{exerciseId:string}[]){return [...new Set(items.flatMap(item=>exercises.find(exercise=>exercise.id===item.exerciseId)?.primaryMuscles??[]))];}
+export function workoutMuscles(items: { exerciseId: string }[]) {
+  return [
+    ...new Set(
+      items.flatMap(
+        (item) =>
+          exercises.find((exercise) => exercise.id === item.exerciseId)?.primaryMuscles ?? [],
+      ),
+    ),
+  ];
+}

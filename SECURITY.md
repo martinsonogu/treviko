@@ -24,6 +24,12 @@ The current `main` development line is the review target. There is no stable rel
 4. If history rewriting or log/artifact removal is needed, plan it with the owner, backups and collaborators. Rotation/revocation comes first; rewriting history does not make an exposed key safe. Do not force-push as part of a routine fix.
 5. Verify the replacement credentials remain server-only and re-scan before publication.
 
+## Before publication or deployment
+
+Scan every branch and tag intended for publication for credentials, private fixtures and personal data. Check commit author and committer addresses, remote pull-request refs, and CI logs and artifacts separately. Report locations and credential types without copying values.
+
+Use a disposable local stack for the two-account isolation test. Review the production dependency audit, configure alerts for AI spend and authentication failures, and confirm the production privacy notice and backup restore procedure. Keep service credentials and personal data out of error payloads and logs.
+
 ## Contributor boundaries
 
 Use your own local/development services. Never place a Supabase secret/service-role key, OpenAI key or database password in `NEXT_PUBLIC_*`, browser code, examples, issues or screenshots. A publishable/anon key is not a substitute for RLS. Do not disable authentication, ownership rules, concurrency limits, AI budgets or explicit plan confirmation to reproduce a problem.
