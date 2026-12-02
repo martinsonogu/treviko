@@ -150,6 +150,7 @@ The Treviko project owner generated the original branding artwork using their Ch
 - `public/icons/treviko-192.png`
 - `public/icons/treviko-512.png`
 - `public/icons/treviko-maskable-512.png`
+- `src/app/apple-icon.png`
 - `src/app/favicon.ico` (the current Treviko version)
 
 Retain applicable branding and attribution notices. Independently branded forks must replace the Treviko branding. This permission grants no right to impersonate the official Treviko service at `https://treviko.fit` or imply endorsement or affiliation. The MIT licence for the application code and documentation excludes the artwork and icons listed above.
