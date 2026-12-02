@@ -271,6 +271,19 @@ test("unfinished and completed workouts use their correct actions and do not lea
     );
   }));
 
+test("a short next-step follow-up uses the unfinished workout after a current-workout question", async () =>
+  fixture(async (state) => {
+    state.rows = [{ ...active, user_id: userId }];
+    state.history = [
+      { role: "user", content: "Explain my current workout." },
+      { role: "assistant", content: "You have an unfinished workout." },
+    ];
+    const response = await state.send("What's next?");
+    assert.deepEqual(response.workoutAction, { kind: "resume", sessionId: active.id });
+    assert.match(response.message, /Resume Original upper session/);
+    assert.equal(state.proposals.length, 0);
+  }));
+
 test("missing, unavailable and recovery context produce one clarification and an existing route", async () =>
   fixture(async (state) => {
     state.current = null;

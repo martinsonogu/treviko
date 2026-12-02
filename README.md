@@ -125,9 +125,11 @@ CI runs checks. Database changes and deployments are separate operations.
 ## Known limitations
 
 - Kivo uses bounded history and compares compatible saved performances. Logged activity is not evidence of schedule adherence or a physiological change. Kivo provides general fitness and nutrition education. It is not medical care.
-- A temporary workout adaptation is advice. Plan changes require proposal confirmation. A restored Kivo reply can link to the current workout state where applicable.
+- A temporary workout adaptation is advice. Plan changes require proposal confirmation. An eligible restored Kivo reply can link to the current workout state. Original action links from historical replies are not stored.
 - Treviko includes a manifest and icons. It does not ship a service worker or support offline synchronisation.
 - Workout start verifies the current profile and programme on the server. A profile edit racing between the eligibility read and the database insert can leave a just-started session with the earlier prescription.
+
+- Local sign-out and sign-in were checked with real authentication. Forced token expiry and production email recovery still need staging verification.
 
 ## How to contribute
 

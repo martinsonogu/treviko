@@ -16,7 +16,7 @@ Keep unrelated formatting, generated files and dependency updates out of the cha
 
 Use Node.js 24 and `npm ci`. Husky installs the pre-commit hook for local Git checkouts. It skips CI, production-only installs and source archives without `.git`. Run `npm run prepare` if dependencies were installed before the hook was configured.
 
-The hook runs ESLint and Prettier checks on applicable staged files; it does not run the full suite or build. To fix formatting, format only your intended files, review the diff and stage them again:
+The hook runs ESLint and Prettier checks on applicable staged files, separately from the full suite and build. Repository-wide Prettier still has legacy formatting debt. To fix formatting, format only your intended files, review the diff and stage them again:
 
 ```sh
 npm run format -- path/to/file.tsx

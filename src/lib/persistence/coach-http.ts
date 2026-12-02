@@ -75,6 +75,12 @@ export async function persistentCoachHandler(request: Request) {
     };
     const history = buildCoachHistory(conversation.messages, body.message);
     const workoutTurn = workoutRequest(body.message);
+    const previousUserTurn = history.findLast((entry) => entry.role === "user");
+    const nextWorkoutFollowup =
+      /^(?:what['’]s|what is) next[.!?]*$/i.test(body.message) &&
+      previousUserTurn !== undefined &&
+      workoutRequest(previousUserTurn.content).relevant;
+    if (nextWorkoutFollowup) workoutTurn.relevant = true;
     const confirmedTraining =
       activePlan?.status === "active" && activePlan.payload.days.length
         ? activePlan.payload.days.length
@@ -186,6 +192,13 @@ export async function persistentCoachHandler(request: Request) {
           workoutAction.kind === "start"
         )
           workoutAction = { kind: "training" };
+        if (
+          nextWorkoutFollowup &&
+          workout?.context.status === "resume" &&
+          workout.context.workout
+        ) {
+          guidance = `Resume ${workout.context.workout.name}, your unfinished workout. Open the saved session to continue logging.`;
+        }
         if (
           sessionOnly &&
           (workoutTurn.minutes !== undefined ||
