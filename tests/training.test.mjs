@@ -183,7 +183,7 @@ test("every exercise maps to its own truthful media placeholder or attributed vi
       continue;
     }
     assert.ok(html.includes(exercise.name));
-    if (exercise.media.status === "placeholder") {
+    if (exercise.media.status !== "verified") {
       assert.equal(exercise.media.images.length, 0);
       assert.match(html, /not a movement demonstration/);
       assert.match(html, /role="img"/);

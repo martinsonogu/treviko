@@ -11,6 +11,11 @@ const expected = new Set();
 const hashes = new Set();
 for (const exercise of exercises) {
   const asset = getApprovedIllustration(exercise.id);
+  if (exercise.media.status === "instructions-only") {
+    if (asset || exercise.media.images.length || exercise.media.video)
+      throw Error(`Unexpected media for instructions-only exercise: ${exercise.id}`);
+    continue;
+  }
   if (!asset) throw Error(`Missing approved illustration: ${exercise.id}`);
   const file = `public${asset.src}`;
   expected.add(file);
@@ -39,9 +44,9 @@ const walk = (directory) =>
 const unexpected = walk("public/exercises").filter(
   (file) => file !== "public/exercises/LICENSE.md" && !expected.has(file),
 );
-if (unexpected.length || Object.keys(approvedIllustrations).length !== exercises.length)
+if (unexpected.length || Object.keys(approvedIllustrations).length !== expected.size)
   throw Error(`Unexpected assets or registry entries: ${unexpected.join(", ")}`);
 if (!fs.existsSync("public/exercises/LICENSE.md")) throw Error("Illustration licence missing");
 console.log(
-  `Validated ${exercises.length} public illustrations: dimensions, format, hashes, size and licence.`,
+  `Validated ${expected.size} public illustrations: dimensions, format, hashes, size and licence.`,
 );

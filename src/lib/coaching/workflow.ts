@@ -32,6 +32,7 @@ import {
 } from "./service";
 import type { ConversationPreferences } from "./conversation-preferences";
 import { latestProposalReference } from "./proposal-reference";
+import { hasTargetedSwap, targetedSwap } from "./targeted-swap";
 import { generatePlanProposal } from "./generation";
 import { validatePlanPayload } from "./validation";
 import { getTrainingState } from "../workouts/training-read";
@@ -131,37 +132,66 @@ export async function proposePlan(
           "I could not obtain the relevant workout progression for this adjustment. Please identify the workouts or review your saved history before retrying. Your active plan has not changed.",
         );
     }
-    const payload = await generatePlanProposal(
-      {
+    const preview =
+      pending?.status === "pending" &&
+      new Date(pending.expires_at).getTime() > Date.now() &&
+      pending.base_version === (existing?.version ?? 0)
+        ? pending.payload
+        : undefined;
+    const swapSource = /\bin this proposal\b/i.test(body.message)
+      ? preview
+      : existing?.payload.days.length
+        ? existing.payload
+        : preview;
+    const swap = body.scope !== "nutrition_only" && hasTargetedSwap(body.message);
+    if (swap) {
+      const risk = preflightScope({
         message: body.message,
-        scope: body.scope,
-        goal: body.goal,
-        profile,
-        existing,
-        conversationPreferences: admission?.conversationPreferences,
-        conversationGoal: admission?.conversationGoal,
-        proposalUnderReview:
-          pending?.status === "pending" &&
-          new Date(pending.expires_at).getTime() > Date.now() &&
-          pending.base_version === (existing?.version ?? 0)
-            ? pending.payload
-            : undefined,
-        foods: [],
-        recipes: [],
-        loadNutrition: async () => {
-          const [{ foods }, recipes] = await Promise.all([
-            listFoods(context),
-            listRecipes(context),
-          ]);
-          return { foods, recipes };
-        },
+        profile: profileForCoach(profile),
         history,
-        workoutEvidence,
-      },
-      config,
-      await planStep("admission", () => persistentUsageMonitor(context.userId, config)),
-      AbortSignal.any([request.signal, AbortSignal.timeout(config.requestTimeoutMs)]),
-    );
+      });
+      if (risk)
+        throw new ApiError(
+          422,
+          "SWAP_UNAVAILABLE",
+          "Kivo could not safely process this exercise swap.",
+        );
+      if (!swapSource?.days.length)
+        throw new ApiError(
+          422,
+          "SWAP_EXERCISE_NOT_FOUND",
+          "Open a training programme or pending proposal to swap an exercise.",
+        );
+    }
+    const payload =
+      swap && swapSource
+        ? targetedSwap(body.message, swapSource, profile)
+        : await generatePlanProposal(
+            {
+              message: body.message,
+              scope: body.scope,
+              goal: body.goal,
+              profile,
+              existing,
+              conversationPreferences: admission?.conversationPreferences,
+              conversationGoal: admission?.conversationGoal,
+              proposalUnderReview: preview,
+              foods: [],
+              recipes: [],
+              loadNutrition: async () => {
+                const [{ foods }, recipes] = await Promise.all([
+                  listFoods(context),
+                  listRecipes(context),
+                ]);
+                return { foods, recipes };
+              },
+              history,
+              workoutEvidence,
+            },
+            config,
+            await planStep("admission", () => persistentUsageMonitor(context.userId, config)),
+            AbortSignal.any([request.signal, AbortSignal.timeout(config.requestTimeoutMs)]),
+          );
     const proposal = await planStep("persistence", () =>
       storeProposal(
         context,

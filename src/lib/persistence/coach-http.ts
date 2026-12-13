@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { requireUser } from "../auth/session";
 import { ApiError, apiFailure, readJson } from "../api/http";
-import { getProfile } from "../profile/service";
+import { getProfile, updateProfile } from "../profile/service";
 import { getActivePlan, getProposal } from "../coaching/service";
 import { profileForCoach } from "../profile/personalisation";
 import { getConversation, containsSecret, uuidSchema } from "./conversations";
@@ -19,6 +19,7 @@ import { coachRequestSchema, profileSchema, scopeSchema } from "../coach/schemas
 import { getCoachConfig, configurationMessage } from "../coach/config";
 import { createOpenAIProvider, ProviderFailure } from "../coach/provider";
 import { runCoach } from "../coach/service";
+import { setupConfirmation, setupContinuation, setupQuestion } from "../coach/training-setup";
 import { buildTaskContext, contextualTaskScope } from "../coach/task-context";
 import {
   planConversationPreferences,
@@ -34,6 +35,7 @@ import {
   proposalScopeForIntent,
   type ConversationIntent,
 } from "../coach/action-intent";
+import { hasTargetedSwap } from "../coaching/targeted-swap";
 import { proposePlan } from "../coaching/workflow";
 import { latestProposalReference } from "../coaching/proposal-reference";
 import { CoachLimitError, coachLimitMessage } from "../coach/limits";
@@ -54,11 +56,12 @@ export async function persistentCoachHandler(request: Request) {
     const body = await readJson(request, persistentRequestSchema);
     const config = getCoachConfig();
     release = await acquireSharedRequest(context.userId, body.conversationId, config);
-    const [saved, conversation, activePlan] = await Promise.all([
+    const [initialProfile, conversation, activePlan] = await Promise.all([
       getProfile(context),
       getConversation(context, body.conversationId, 10),
       getActivePlan(context),
     ]);
+    let saved = initialProfile;
     const stored = profileForCoach(saved);
     // Session-only overrides cannot erase saved safety disclosures/allergies.
     const profile = {
@@ -275,8 +278,32 @@ export async function persistentCoachHandler(request: Request) {
           { headers: { "Cache-Control": "private, no-store" } },
         );
       }
+      const setup =
+        body.conversationFirst &&
+        allowed &&
+        trainingTopic &&
+        !sessionOnly &&
+        validated.safety === "none" &&
+        !validated.injection &&
+        !["unrelated", "safety_sensitive"].includes(routed.category) &&
+        !activePlan?.payload.days.length &&
+        !selectedPreview
+          ? setupContinuation(conversation.messages, body.message, saved)
+          : null;
+      if (setup?.patch && Object.keys(setup.patch).length)
+        saved = await updateProfile(context, setup.patch);
+      const targeted =
+        allowed &&
+        trainingTopic &&
+        !sessionOnly &&
+        !workoutTurn.profileChange &&
+        !workoutTurn.relevant &&
+        routed.explicitPlanRequest &&
+        Boolean(activePlan?.payload.days.length || selectedPreview?.payload.days.length) &&
+        hasTargetedSwap(body.message);
       const scope =
-        contextual === "review" ||
+        (targeted ? ("training_only" as const) : setup?.scope) ??
+        (contextual === "review" ||
         sessionOnly ||
         workoutTurn.profileChange ||
         (workoutTurn.relevant && !workoutTurn.persistent && !historySelection?.adjustPlan) ||
@@ -289,35 +316,53 @@ export async function persistentCoachHandler(request: Request) {
           : task.acceptance && !contextual
             ? null
             : (contextual ??
-              proposalScopeForIntent(routed, Boolean(activePlan || selectedPreview)));
-      if (task.acceptance && !contextual)
+              proposalScopeForIntent(routed, Boolean(activePlan || selectedPreview))));
+      if (!targeted && scope && routed.intent === "exercise_substitution")
+        clarification =
+          "Which exercise in your programme would you like to swap? Use its name from the workout.";
+      if (task.acceptance && !contextual && !setup)
         clarification = "What would you like me to continue with?";
       if (historySelection?.adjustPlan && input.workoutEvidence?.status === "reference_missing")
         clarification =
           "Which workout or exercise should I use for the adjustment? I could not recover the earlier workout reference.";
       if (scope && body.conversationFirst && !clarification) {
-        const conversationPreferences = {
-          ...inheritPlanPreferences(
-            saved,
-            selectedPreview?.payload.conversationPreferences ??
-              activePlan?.payload.conversationPreferences,
-          ),
-          ...planConversationPreferences(task.facts.facts),
-        };
+        const collectingSetup =
+          scope !== "nutrition_only" &&
+          !activePlan?.payload.days.length &&
+          !selectedPreview &&
+          Boolean(setup || setupQuestion(initialProfile, scope));
+        const nextSetup = collectingSetup && setupQuestion(saved, scope);
+        const conversationPreferences =
+          collectingSetup || targeted
+            ? {}
+            : {
+                ...inheritPlanPreferences(
+                  saved,
+                  selectedPreview?.payload.conversationPreferences ??
+                    activePlan?.payload.conversationPreferences,
+                ),
+                ...planConversationPreferences(task.facts.facts),
+              };
         const effective = profileForPlan(saved, conversationPreferences);
-        const missing = scope === "nutrition_only" ? null : missingPlanInformation(effective);
-        if (missing)
+        const missing =
+          targeted || scope === "nutrition_only" ? null : missingPlanInformation(effective);
+        if (nextSetup)
+          clarification =
+            setup?.prompt ||
+            (!setup?.patch && setupConfirmation(saved, body.message, scope)) ||
+            nextSetup;
+        else if (missing)
           clarification =
             missing === "equipment"
               ? "To build your weekly workout, what equipment do you have available? You can also choose bodyweight only."
               : "To finish your workout plan, how many days per week can you train?";
         else {
           const goal =
-            task.goal === "muscle gain"
+            !collectingSetup && task.goal === "muscle gain"
               ? "muscle_gain"
-              : task.goal === "strength"
+              : !collectingSetup && task.goal === "strength"
                 ? "strength"
-                : task.goal === "fat loss"
+                : !collectingSetup && task.goal === "fat loss"
                   ? "fat_loss"
                   : undefined;
           const result = await proposePlan(

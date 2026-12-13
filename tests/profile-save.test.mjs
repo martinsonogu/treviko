@@ -210,6 +210,10 @@ test("completed onboarding redirects home while /profile still renders saved pre
   const saved = {
     ...emptyProfile(),
     displayName: "Saved user",
+    goals: ["strength"],
+    experience: "beginner",
+    trainingDays: 3,
+    sessionMinutes: 45,
     equipment: ["dumbbells"],
     onboardingComplete: true,
     onboardingStep: 6,
@@ -233,7 +237,10 @@ test("completed onboarding redirects home while /profile still renders saved pre
     const onboarding = await contentOfPage("src/app/(experience)/onboarding/page.tsx")();
     assert.equal(onboarding.props.onboarding, true);
     assert.equal(onboarding.props.initial.onboardingComplete, false);
-    assert.deepEqual(requested, ["/onboarding", "/profile", "/onboarding"]);
+    service.getProfile = async () => ({ ...saved, sessionMinutes: null });
+    const legacy = await contentOfPage("src/app/(experience)/onboarding/page.tsx")();
+    assert.equal(legacy.props.initial.onboardingStep, 3);
+    assert.deepEqual(requested, ["/onboarding", "/profile", "/onboarding", "/onboarding"]);
   } finally {
     session.requirePageUser = previousUser;
     service.getProfile = previousProfile;
@@ -261,4 +268,35 @@ test("Coach loading status is accessible, distinguishes generation and disappear
   );
   assert.match(managing, /Updating your conversation/);
   assert.doesNotMatch(managing, /preparing your response/);
+});
+
+test("deferred setup stays incomplete and resumes the first missing required step", async () => {
+  const { onboardingResumeStep, firstIncompleteTrainingStep } = load(
+    "src/lib/profile/training-setup.ts",
+  );
+  const state = harness();
+  const profile = { ...emptyProfile(), goals: ["strength"], onboardingComplete: true };
+  await persistProfileAndNavigate(
+    profile,
+    { nextStep: 6, finish: false, defer: true, destination: "/" },
+    state.dependencies,
+  );
+  assert.equal(state.saved[0].onboardingComplete, false);
+  assert.equal(state.saved[0].onboardingDeferred, true);
+  assert.equal(onboardingResumeStep(state.saved[0]), 1);
+  const ready = {
+    ...state.saved[0],
+    experience: "beginner",
+    equipment: [],
+    trainingDays: 3,
+    sessionMinutes: 45,
+  };
+  assert.equal(firstIncompleteTrainingStep(ready), null);
+  const { NoPlan } = load("src/components/coaching/DailyDashboard.tsx");
+  const render = (value) =>
+    renderToStaticMarkup(
+      React.createElement(NoPlan, { setupIncomplete: firstIncompleteTrainingStep(value) !== null }),
+    );
+  assert.match(render(state.saved[0]), /href="\/onboarding"/);
+  assert.match(render(ready), /href="\/coach\?plan=1/);
 });

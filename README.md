@@ -8,7 +8,7 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, Supabase and the OpenAI
 
 - Personalised training and nutrition proposals, with explicit confirmation before saving.
 - Persistent Kivo conversations, today’s workout guidance and comparisons based on compatible recorded workouts.
-- A library of 48 exercises with anatomical illustrations, equipment filters and movement instructions.
+- An exercise library with equipment filters, movement instructions and 48 anatomical illustrations.
 - Workout start/resume, set logging, completion, effort feedback and immutable training history.
 - Progress summaries based on saved sessions.
 - Account authentication, profile preferences, password recovery and account deletion.
@@ -145,7 +145,7 @@ The 48 authorised exercise illustrations use [CC BY 4.0](public/exercises/LICENS
 
 The Treviko project owner generated the original branding artwork using their ChatGPT account. To the extent of the rights they hold, the owner permits redistribution of the following assets as part of the original Treviko project, including commercial redistribution and technical modifications required for packaging, resizing, and deployment:
 
-- `public/branding/treviko-source.png`
+- `public/branding/treviko-source.png` (original source PNG retained in Git history, absent from the current tree)
 - `public/branding/treviko-logo.png`
 - `public/icons/treviko-192.png`
 - `public/icons/treviko-512.png`

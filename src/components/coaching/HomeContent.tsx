@@ -52,10 +52,6 @@ export function PublicLanding() {
           </p>
         </article>
       </section>
-      <p className="notice">
-        Your saved plan connects Home, Coach, Training and Nutrition. Review and confirm every plan
-        change. General fitness and nutrition education; no medical diagnosis or treatment.
-      </p>
     </div>
   );
 }
