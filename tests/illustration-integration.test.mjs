@@ -12,10 +12,11 @@ const { approvedIllustrations, getApprovedIllustration } = load(
 const { default: ExerciseIllustration } = load("src/components/training/ExerciseIllustration.tsx");
 const { default: ExerciseMedia } = load("src/components/training/ExerciseMedia.tsx");
 test("48 released assets match the catalogue and pass validation", () => {
-  assert.equal(exercises.length, 48);
+  const illustrated = exercises.filter((exercise) => exercise.media.status !== "instructions-only");
+  assert.equal(illustrated.length, 48);
   assert.deepEqual(
     Object.keys(approvedIllustrations).sort(),
-    exercises.map((row) => row.id).sort(),
+    illustrated.map((row) => row.id).sort(),
   );
   assert.match(
     execFileSync(process.execPath, ["scripts/audit-exercise-illustrations.mjs"], {
@@ -24,10 +25,16 @@ test("48 released assets match the catalogue and pass validation", () => {
     /Validated 48/,
   );
 });
-test("every exercise renders its approved public image and accessible alt text", () => {
+test("approved exercises render attributed images and instructions-only entries show a placeholder", () => {
   for (const exercise of exercises) {
     const asset = getApprovedIllustration(exercise.id);
     const html = renderToStaticMarkup(React.createElement(ExerciseMedia, { exercise }));
+    if (exercise.media.status === "instructions-only") {
+      assert.equal(asset, null);
+      assert.match(html, /Media placeholder/);
+      assert.doesNotMatch(html, /<img/);
+      continue;
+    }
     assert.ok(asset.alt.trim());
     assert.match(html, /<img/);
     const src = html.match(/<img[^>]*src="([^"]+)"/)?.[1];

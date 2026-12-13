@@ -24,7 +24,7 @@ export function PreferenceReview({ view }: { view: CoachingView }) {
     </p>
   ) : null;
 }
-export function NoPlan() {
+export function NoPlan({ setupIncomplete }: { setupIncomplete: boolean }) {
   return (
     <section className="hero coachingHero">
       <p className="eyebrow kivoByline">
@@ -39,10 +39,14 @@ export function NoPlan() {
       <div className="chips">
         <Link
           className="button light"
-          href={coachLink(
-            "Create my workout programme around my saved goal, equipment and available time.",
-            "training_only",
-          )}
+          href={
+            setupIncomplete
+              ? "/onboarding"
+              : coachLink(
+                  "Create my workout programme around my saved goal, equipment and available time.",
+                  "training_only",
+                )
+          }
         >
           Create my training plan →
         </Link>
@@ -107,7 +111,7 @@ export default function DailyDashboard({
   const workoutCard = !training ? (
     <TrainingUnavailable />
   ) : training.primary.kind === "no_plan" ? (
-    <NoPlan />
+    <NoPlan setupIncomplete={view.trainingSetupIncomplete} />
   ) : (
     <TrainingToday state={training} stateRevision={stateRevision} />
   );
@@ -128,9 +132,11 @@ export default function DailyDashboard({
       </header>
       {workoutCard}
       <PreferenceReview view={view} />
-      {!view.onboardingComplete && (
+      {view.trainingSetupIncomplete && (
         <p className="notice">
-          <Link href="/profile">Finish your preferences</Link> so Kivo can work around you.
+          <Link className="textbutton" href="/onboarding">
+            Finish setup →
+          </Link>
         </p>
       )}
       <section className="card cardbody stack">
@@ -208,7 +214,7 @@ export function TrainingPlan({
           </Link>
         </>
       ) : (
-        <NoPlan />
+        <NoPlan setupIncomplete={view.trainingSetupIncomplete} />
       )}
     </section>
   );

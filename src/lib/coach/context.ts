@@ -60,7 +60,7 @@ const minuteWords: Record<string, number> = {
 function durationMinutes(text: string) {
   if (/\bhalf (?:an|one) hour\b/.test(text)) return 30;
   const match = text.match(
-    /\b(\d{1,3}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty)(?:[- ](one|two|three|four|five|six|seven|eight|nine))? minutes?\b/,
+    /\b(\d{1,3}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty)(?:[- ](one|two|three|four|five|six|seven|eight|nine))?\s*(?:minutes?|mins?)\b/,
   );
   if (!match) return undefined;
   const minutes =
@@ -128,7 +128,11 @@ export function workoutRequest(message: string) {
 }
 
 // Conservative extraction of explicit USER declarations, not model guesses or assistant text.
-export function declaredFacts(text: string, previousAssistant = ""): ConversationFacts {
+export function declaredFacts(
+  text: string,
+  previousAssistant = "",
+  trainingSetup = false,
+): ConversationFacts {
   const value = normalize(text);
   const facts: ConversationFacts = {};
   if (/\b(?:my friend|my client|someone|hypothetical|suppose|if i)\b/.test(value)) return facts;
@@ -153,6 +157,17 @@ export function declaredFacts(text: string, previousAssistant = ""): Conversatio
     facts.goals = "strength";
   else if (/\b(?:i want to|my goal is to) (?:lose (?:body )?fat|lose weight)\b/.test(value))
     facts.goals = "fat loss";
+  if (trainingSetup) {
+    const level = value.match(/(?:^|[,;]\s*)(beginner|intermediate|advanced)(?=$|[,;.!\s])/);
+    if (level) facts.experience = level[1] as CoachProfile["experience"];
+    const goal = value.match(/\b(muscle gain|strength|recomposition|fat loss|general fitness)\b/);
+    if (!/\b(?:not|avoid|instead of)\b/.test(value)) {
+      if (goal) facts.goals ??= goal[1];
+      else if (/\b(?:build|gain|grow) muscle\b/.test(value)) facts.goals ??= "muscle gain";
+      else if (/\bget stronger\b/.test(value)) facts.goals ??= "strength";
+      else if (/\blose (?:weight|(?:body )?fat)\b/.test(value)) facts.goals ??= "fat loss";
+    }
+  }
   const weight = value.match(
     /\b(?:i(?:'m| am| weigh)|my weight(?: is)?)\s+(?:currently\s+)?(\d{2,3}(?:\.\d+)?)\s*(?:kg|kilograms?)\b/,
   );
@@ -189,6 +204,14 @@ export function declaredFacts(text: string, previousAssistant = ""): Conversatio
       new RegExp(`\\b${equipmentNames[item]}\\b`).test(contextualEquipment[1]),
     );
   }
+  if (trainingSetup && facts.equipment === undefined) {
+    const available = value.split(/\b(?:but|without|no|don't|do not)\b/)[0];
+    const found = equipmentOptions.filter((item) =>
+      new RegExp(`\\b${equipmentNames[item]}\\b`).test(available),
+    );
+    if (found.length) facts.equipment = found;
+    else if (/^bodyweight[.!]?$/.test(value)) facts.equipment = [];
+  }
   if (/^use dumbbells instead[.!]?$/.test(value)) facts.equipment = ["dumbbells"];
   const missing = value.match(/\b(?:i (?:don't|do not) have|without|no)\s+([^.!?]+)/);
   if (missing && !/\bno equipment\b/.test(value)) {
@@ -205,6 +228,10 @@ export function declaredFacts(text: string, previousAssistant = ""): Conversatio
     /(?:how many|which|training).{0,40}days|days.{0,30}(?:train|available)/i.test(previousAssistant)
       ? value.match(/^([1-7]|one|two|three|four|five|six|seven)/)
       : null);
+  const setupDays = trainingSetup
+    ? value.match(/\b([1-7]|one|two|three|four|five|six|seven)\s+days?\b/)
+    : null;
+  if (setupDays) facts.trainingFrequency = days[setupDays[1]] ?? Number(setupDays[1]);
   if (frequency) facts.trainingFrequency = days[frequency[1]] ?? Number(frequency[1]);
   if (
     /\b(?:i can train|i can work out|only) twice(?: a| per)? week\b/.test(value) ||
@@ -214,7 +241,7 @@ export function declaredFacts(text: string, previousAssistant = ""): Conversatio
   const minutes =
     /\b(?:i (?:only )?have|i (?:can|could) (?:only )?train|only|make it|limit|shorten|fit|spare)\b/.test(
       value,
-    )
+    ) || trainingSetup
       ? durationMinutes(value)
       : undefined;
   if (minutes !== undefined && minutes >= 10) facts.sessionMinutes = minutes;

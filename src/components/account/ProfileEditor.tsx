@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { firstIncompleteTrainingStep } from "@/lib/profile/training-setup";
 import { goals, allergens, type UserProfile } from "@/lib/profile/schema";
 import {
   persistProfileAndNavigate,
@@ -85,14 +86,22 @@ export default function ProfileEditor({
         : [...profile[key], value]) as UserProfile[K],
     );
   }
-  async function save(next = step, complete = false, keepEditing = false) {
+  async function save(next = step, complete = false, keepEditing = false, defer = false) {
+    const missingStep = firstIncompleteTrainingStep(profile);
+    if (onboarding && complete && missingStep !== null) {
+      setStep(missingStep);
+      setError("Complete the required training preferences before creating a plan.");
+      return;
+    }
     return persistProfileAndNavigate(
       profile,
       {
         nextStep: next,
         finish: complete,
-        destination:
-          complete && !keepEditing
+        defer,
+        destination: defer
+          ? "/"
+          : complete && !keepEditing
             ? (reviewDestination ?? profileSaveDestination(onboarding))
             : undefined,
         refresh: keepEditing,
@@ -500,6 +509,12 @@ export default function ProfileEditor({
               </dd>
               <dt>Training days</dt>
               <dd>{profile.trainingDays ?? "Not provided"}</dd>
+              <dt>Session length</dt>
+              <dd>
+                {profile.sessionMinutes === null
+                  ? "Not provided"
+                  : `${profile.sessionMinutes} minutes`}
+              </dd>
               <dt>Food preferences</dt>
               <dd>
                 {profile.dietaryPattern} · {profile.cuisines.join(", ") || "No cuisines selected"}
@@ -538,6 +553,16 @@ export default function ProfileEditor({
             Back
           </button>
           <div className="profileSaveActions">
+            {onboarding && (
+              <button
+                type="button"
+                className="textbutton"
+                disabled={busy}
+                onClick={() => void save(step, false, false, true)}
+              >
+                Finish setup later
+              </button>
+            )}
             {savedReview && (
               <Link className="textbutton" href={savedReview}>
                 Review programme with Kivo →

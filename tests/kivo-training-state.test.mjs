@@ -134,6 +134,15 @@ async function fixture(work) {
   const edits = [
     [auth, "requireUser", async () => ({ userId, db })],
     [profileService, "getProfile", async () => state.saved],
+    [
+      profileService,
+      "updateProfile",
+      async (context, patch) => {
+        assert.equal(context.userId, userId);
+        state.saved = { ...state.saved, ...patch };
+        return state.saved;
+      },
+    ],
     [plans, "getActivePlan", async () => state.current],
     [configModule, "getCoachConfig", () => config],
     [shared, "acquireSharedRequest", async () => async () => {}],
@@ -144,7 +153,7 @@ async function fixture(work) {
       async (context, id) => {
         assert.equal(context.userId, userId);
         assert.equal(id, conversationId);
-        return { id, messages: state.history };
+        return { id, messages: state.history.slice(-10) };
       },
     ],
     [
@@ -385,3 +394,43 @@ test("Coach renders allowlisted existing routes and rejects arbitrary action pay
   assert.doesNotMatch(render({ kind: "review", sessionId: "https://foreign.example/" }), /<a /);
   assert.doesNotMatch(render({ kind: "arbitrary", href: "https://foreign.example/" }), /<a /);
 });
+
+test("Kivo confirms a multi-detail setup answer, saves it once and continues to a proposal", async () =>
+  fixture(async (state) => {
+    state.current = null;
+    state.saved = emptyProfile();
+    async function send(message) {
+      const reply = await state.send(message);
+      if (reply.message)
+        state.history.push(
+          { role: "user", content: message },
+          {
+            role: "assistant",
+            content: reply.message,
+            response_mode: reply.mode,
+            response_status: reply.status,
+          },
+        );
+      return reply;
+    }
+    assert.match((await send("Create my workout programme.")).message, /what equipment/i);
+    const answer =
+      "I train at home with adjustable dumbbells and a resistance band, beginner, muscle gain, 3 days, 45 min";
+    const confirmation = await send(answer);
+    assert.match(
+      confirmation.message,
+      /dumbbells \+ resistance band.*3 days.*muscle gain.*beginner.*45 minutes/i,
+    );
+    assert.deepEqual(state.saved, emptyProfile());
+    for (let i = 0; i < 6; i++)
+      assert.equal((await send("Build and save the plan.")).message, confirmation.message);
+    assert.equal(state.proposals.length, 0);
+    const result = await send("Yes");
+    assert.equal(result.kind, "proposal");
+    assert.deepEqual(state.saved.equipment, ["dumbbells", "resistance-band"]);
+    assert.deepEqual(state.saved.goals, ["muscle_gain"]);
+    assert.equal(state.saved.experience, "beginner");
+    assert.equal(state.saved.trainingDays, 3);
+    assert.equal(state.saved.sessionMinutes, 45);
+    assert.equal(state.proposals.length, 1);
+  }));

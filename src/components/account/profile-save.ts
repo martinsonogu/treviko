@@ -4,6 +4,7 @@ import { userProfileSchema, type UserProfile } from "@/lib/profile/schema";
 export type ProfileSaveOptions = {
   nextStep: number;
   finish: boolean;
+  defer?: boolean;
   destination?: string;
   refresh?: boolean;
 };
@@ -31,7 +32,8 @@ export async function persistProfileAndNavigate(
     const validation = userProfileSchema.safeParse({
       ...profile,
       onboardingStep: options.nextStep,
-      onboardingComplete: options.finish || profile.onboardingComplete,
+      onboardingDeferred: Boolean(options.defer || (!options.finish && profile.onboardingDeferred)),
+      onboardingComplete: !options.defer && (options.finish || profile.onboardingComplete),
     });
     if (!validation.success) {
       const issue = validation.error.issues[0];
@@ -67,7 +69,7 @@ export async function persistProfileAndNavigate(
         "The server did not confirm all saved preferences. Stay on this form and try saving again.",
       );
     }
-    const destination = options.finish ? options.destination : undefined;
+    const destination = options.finish || options.defer ? options.destination : undefined;
     dependencies.onSaved(saved.data, destination);
     if (destination) {
       router.replace(destination);
