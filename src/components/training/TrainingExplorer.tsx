@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { exercises } from '@/lib/exercises';
 import { identifyMuscles, recommend } from '@/lib/training/service';
-import { equipmentOptions, experienceLevels, muscleGroups, type Equipment, type Exercise, type Experience, type Muscle } from '@/lib/training/types';
+import { equipmentLabel, equipmentOptions, experienceLevels, muscleGroups, type Equipment, type Exercise, type Experience, type Muscle } from '@/lib/training/types';
 import ExerciseCard from '@/components/training/ExerciseCard';
 
 const presets: Record<string, Equipment[]> = { gym: [...equipmentOptions], home: ['dumbbells', 'resistance-band'], limited: [] };
@@ -40,7 +40,7 @@ export default function Training() {
       <fieldset><legend>Or choose a muscle</legend><div className="chips">{muscleGroups.map(m => <button type="button" key={m} aria-pressed={muscle === m} className={muscle === m ? 'chip selected' : 'chip'} onClick={() => { changed(); setMuscle(m); setMessage(''); }}>{m}</button>)}</div></fieldset>
       <div className="filterGrid"><label className="field">Experience<select value={experience} onChange={e => { changed(); setExperience(e.target.value as Experience); }}>{experienceLevels.map(level => <option key={level} value={level}>{level}</option>)}</select></label>
         <label className="field">Training space<select value={location} onChange={e => { changed(); setLocation(e.target.value); setEquipment(presets[e.target.value]); }}><option value="gym">Gym</option><option value="home">Home</option><option value="limited">Limited equipment</option></select></label></div>
-      <fieldset><legend>Available equipment</legend><p className="muted">Space presets are a starting point. Uncheck anything you don’t have. No selections means bodyweight only.</p><div className="equipmentGrid">{equipmentOptions.map(item => <label key={item}><input type="checkbox" checked={equipment.includes(item)} onChange={e => { changed(); setEquipment(current => e.target.checked ? [...current, item] : current.filter(x => x !== item)); }} /> {item.replaceAll('-', ' ')}</label>)}</div></fieldset>
+      <fieldset><legend>Available equipment</legend><p className="muted">Space presets are a starting point. Uncheck anything you don’t have. No selections means bodyweight only.</p><div className="equipmentGrid">{equipmentOptions.map(item => <label key={item}><input type="checkbox" checked={equipment.includes(item)} onChange={e => { changed(); setEquipment(current => e.target.checked ? [...current, item] : current.filter(x => x !== item)); }} /> {equipmentLabel(item)}</label>)}</div></fieldset>
       <button className="button" disabled={busy} type="submit">{busy ? 'Finding movements…' : 'Get recommendations →'}</button>
       <p className="muted">Deterministic recommendations · no live AI</p>
     </form>
