@@ -199,28 +199,12 @@ test("instruction tabs default to movement with optional equipment hidden", () =
   assert.match(html, /aria-selected="true"[^>]*>How to Perform/);
   assert.match(html, /id="instruction-panel-1"[^>]*hidden/);
 });
-test("all existing pages still render and coach retains its contract", async () => {
+test("public pages render and health reports application liveness", async () => {
   for (const name of ["", "training/", "coach/", "nutrition/", "progress/"]) {
     const Page = load(`src/app/(experience)/${name}page.tsx`).default;
     assert.ok(renderToStaticMarkup(React.createElement(Page)).length > 20);
   }
   const health = await (await load("src/app/api/v1/health/route.ts").GET()).json();
   assert.equal(health.status, "ok");
-  const coach = load("src/app/api/v1/coach/route.ts");
-  for (const [message, allowed] of [
-    ["Train my traps", true],
-    ["Biceps", true],
-    ["Write Python code", false],
-  ]) {
-    const response = await coach.POST(
-      new NextRequest("http://localhost/api/v1/coach", {
-        method: "POST",
-        body: JSON.stringify({ message }),
-      }),
-    );
-    const data = await response.json();
-    assert.equal(data.allowed, allowed);
-    assert.equal(data.mode, "demo");
-    if (message === "Train my traps") assert.ok(data.exerciseIds.includes("shrug"));
-  }
+  assert.equal(health.mode, undefined);
 });

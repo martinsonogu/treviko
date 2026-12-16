@@ -63,7 +63,7 @@ export async function getProfile(context: AuthContext): Promise<UserProfile> {
     throw new ApiError(
       503,
       "PROFILE_UNAVAILABLE",
-      "Your profile could not load. Check database migrations and try again.",
+      "Your profile could not load. Please try again.",
     );
   return userProfileSchema.parse({
     ...fromRow(results[0].data, baseFields),

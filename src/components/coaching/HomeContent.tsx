@@ -77,10 +77,7 @@ export async function HomeContent() {
     return (
       <section className="card cardbody">
         <h1>Kivo is here.</h1>
-        <p role="alert">
-          Your saved plan could not load. Check that the coaching-plan migration is applied, then
-          reload.
-        </p>
+        <p role="alert">Your saved plan could not load. Reload the page to try again.</p>
         <Link className="button" href="/coach">
           Talk to Kivo →
         </Link>
