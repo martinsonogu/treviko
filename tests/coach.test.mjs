@@ -375,9 +375,10 @@ test("missing API key/model gives explicit configuration response without fake c
     );
     assert.equal(result.httpStatus, 503);
     assert.equal(result.body.mode, "unavailable");
-    assert.match(result.body.message, /OPENAI_/);
+    assert.match(result.body.message, /Please try again later/);
+    assert.doesNotMatch(result.body.message, /OPENAI_/);
   }
-  assert.match(configurationMessage(getCoachConfig({})), /OPENAI_API_KEY/);
+  assert.match(configurationMessage(getCoachConfig({})), /Please try again later/);
 });
 test("provider failures and timeouts have safe responses with no diagnostics", async () => {
   for (const [error, status] of [
