@@ -27,6 +27,9 @@ export const equipmentOptions = [
   "leg-curl-machine",
 ] as const;
 export type Equipment = (typeof equipmentOptions)[number];
+export function equipmentLabel(equipment: Equipment): string {
+  return equipment.replaceAll("-", " ");
+}
 export type ExerciseImage = {
   position: "start" | "finish";
   src: string;
