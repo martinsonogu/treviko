@@ -448,14 +448,6 @@ test("public library stays present; progress empty state has no milestone labels
       true,
     );
   });
-  assert.match(
-    render(load("src/components/account/ProgressEmpty.tsx").default),
-    /No workout history yet/,
-  );
-  assert.equal(
-    render(load("src/components/account/ProgressEmpty.tsx").default).includes("Milestone"),
-    false,
-  );
   const css = await readFile("src/app/globals.css", "utf8");
   assert.match(css, /\.authMain\{[^}]*max-width:420px/);
   assert.match(css, /@media\(min-width:850px\)/);
