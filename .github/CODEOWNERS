@@ -1,0 +1,19 @@
+# Default: the maintainer reviews everything
+*                                   @martinsonogu
+
+# High-risk areas: always reviewed by the maintainer
+/.github/                           @martinsonogu
+/scripts/                           @martinsonogu
+/supabase/                          @martinsonogu
+/package.json                       @martinsonogu
+/package-lock.json                  @martinsonogu
+/.nvmrc                             @martinsonogu
+/src/proxy.ts                       @martinsonogu
+/src/lib/auth/                      @martinsonogu
+/src/lib/supabase/                  @martinsonogu
+/src/app/(auth)/                    @martinsonogu
+/src/app/auth/                      @martinsonogu
+/src/app/api/                       @martinsonogu
+/src/lib/coach/provider.ts          @martinsonogu
+/src/lib/coach/config.ts            @martinsonogu
+/src/lib/coach/safety.ts            @martinsonogu
