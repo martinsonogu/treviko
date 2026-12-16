@@ -131,8 +131,7 @@ test("successful login returns to a safe destination; failure stays put with use
   assert.equal((await submitAuth("login", fields, "/coach", dependencies)).kind, "navigating");
   assert.deepEqual(navigation, ["/coach"]);
   assert.equal(cleared, 1);
-  assert.equal(lock.busy, true);
-  lock.busy = false;
+  assert.equal(lock.busy, false);
   dependencies.request = async () =>
     Response.json(
       { error: { code: "LOGIN_FAILED", message: "PRIVATE_SUPABASE_DIAGNOSTIC" } },

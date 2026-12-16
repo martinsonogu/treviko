@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { firstIncompleteTrainingStep } from "@/lib/profile/training-setup";
+import { firstIncompleteTrainingStep, onboardingResumeStep } from "@/lib/profile/training-setup";
 import { goals, allergens, type UserProfile } from "@/lib/profile/schema";
 import {
   persistProfileAndNavigate,
@@ -48,20 +48,23 @@ const stages = [
   "Optional measurements",
   "Review & save",
 ];
-export default function ProfileEditor({
-  initial,
-  onboarding = false,
-  hasTrainingProgramme = false,
-}: {
+type ProfileEditorProps = {
   initial: UserProfile;
   onboarding?: boolean;
   hasTrainingProgramme?: boolean;
-}) {
+};
+
+export default function ProfileEditor(props: ProfileEditorProps) {
+  return <Editor key={JSON.stringify(props.initial)} {...props} />;
+}
+
+function Editor({ initial, onboarding = false, hasTrainingProgramme = false }: ProfileEditorProps) {
   const [profile, setProfile] = useState(initial);
   const [step, setStep] = useState(initial.onboardingStep);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [continueTo, setContinueTo] = useState<string>();
   const [startingProfile] = useState(initial);
   const reviewDestination =
     !onboarding && hasTrainingProgramme
@@ -70,10 +73,19 @@ export default function ProfileEditor({
   const [savedReview, setSavedReview] = useState<string | null>(null);
   const router = useRouter();
   const saving = useRef({ inFlight: false });
+  useLayoutEffect(() => {
+    // Cache Components hide the editor and preserve its state.
+    return () => {
+      setContinueTo(undefined);
+      setStatus("");
+      setError("");
+    };
+  }, []);
   function set<K extends keyof UserProfile>(key: K, value: UserProfile[K]) {
     setProfile((p) => ({ ...p, [key]: value }));
     setStatus("Unsaved changes");
     setSavedReview(null);
+    setContinueTo(undefined);
   }
   function toggle<K extends "goals" | "allergies" | "targetMuscles">(
     key: K,
@@ -114,12 +126,14 @@ export default function ProfileEditor({
           setBusy(true);
           setError("");
           setStatus("Saving…");
+          setContinueTo(undefined);
         },
         onSaved: (saved, destination) => {
           setProfile(saved);
-          setStep(saved.onboardingStep);
+          setStep(onboarding && defer ? onboardingResumeStep(saved) : saved.onboardingStep);
           if (!destination) setSavedReview(reviewDestination);
-          setStatus(destination ? "Saved. Opening your next page…" : "Saved to your account.");
+          setContinueTo(destination);
+          setStatus("Saved to your account.");
         },
         onError: (message) => {
           setError(message);
@@ -291,21 +305,23 @@ export default function ProfileEditor({
             <>
               <div className="filterGrid">
                 <label className="field">
-                  Training days per week (optional)
+                  Training days per week
                   <input
                     type="number"
                     min={1}
                     max={7}
+                    required={onboarding}
                     value={profile.trainingDays ?? ""}
                     onChange={(e) => nullableNumber("trainingDays", e.target.value)}
                   />
                 </label>
                 <label className="field">
-                  Session duration in minutes (optional)
+                  Session duration in minutes
                   <input
                     type="number"
                     min={10}
                     max={240}
+                    required={onboarding}
                     value={profile.sessionMinutes ?? ""}
                     onChange={(e) => nullableNumber("sessionMinutes", e.target.value)}
                   />
@@ -553,6 +569,11 @@ export default function ProfileEditor({
             Back
           </button>
           <div className="profileSaveActions">
+            {continueTo && (
+              <Link className="textbutton" href={continueTo}>
+                Continue →
+              </Link>
+            )}
             {onboarding && (
               <button
                 type="button"
