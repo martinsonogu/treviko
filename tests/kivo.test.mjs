@@ -25,8 +25,19 @@ test('restored historical messages retain exact contents and are displayed under
  const original={id:'old-chat',title:'Original title',messages:[{id:'old-message',role:'assistant',content,response_mode:'live',response_status:'ok',exercises:[]}]};
  const snapshot=JSON.stringify(original);const [entry]=savedChatEntries(original);
  assert.equal(entry.text,content);assert.equal(entry.id,'old-message');assert.equal(JSON.stringify(original),snapshot);
- const html=render(Message,{entry});assert.match(html,/Kivo · Live AI/);assert.match(html,/I am Treviko/);assert.match(html,/&lt;script&gt;private&lt;\/script&gt;/);assert.doesNotMatch(html,/<script>/);
+ const html=render(Message,{entry});assert.match(html,/<span>Kivo<\/span>/);assert.doesNotMatch(html,/Pre-written reply|Live AI|Guidance/);assert.match(html,/I am Treviko/);assert.match(html,/&lt;script&gt;private&lt;\/script&gt;/);assert.doesNotMatch(html,/<script/i);
  const user=render(Message,{entry:{role:'user',text:'My original request'}});assert.match(user,/>You<\/span>/);assert.doesNotMatch(user,/kivoAvatar/);
+});
+test('every reply is labelled Kivo and only fixed replies carry a pre-written tag',()=>{
+ const Message=load('src/components/coach/CoachMessage.tsx').default;
+ const reply=mode=>render(Message,{entry:{role:'coach',text:'Reply',response:{mode,status:'ok',exercises:[]}}});
+ for(const mode of ['policy','unavailable']){const html=reply(mode);assert.match(html,/<span>Kivo<\/span>/,mode);assert.match(html,/<span class="pill">Pre-written reply<\/span>/,mode);assert.doesNotMatch(html,/Live AI|Guidance/,mode);}
+ const live=reply('live');assert.match(live,/<span>Kivo<\/span>/);assert.doesNotMatch(live,/Pre-written reply|Live AI|Guidance/);
+ const proposal=render(Message,{entry:{role:'coach',text:'Your proposal is ready to review.'}});assert.doesNotMatch(proposal,/Pre-written reply|Live AI|Guidance/);
+});
+test('the exercise library explains where its recommendations come from',()=>{
+ const html=renderToStaticMarkup(React.createElement(load('src/components/training/TrainingExplorer.tsx').default));
+ assert.match(html,/Picked from the exercise library using your filters/);assert.doesNotMatch(html,/Deterministic recommendations|no live AI/);
 });
 test('Treviko remains the app and Coach remains the navigation destination while Home introduces Kivo',async()=>{
  const {AppNavigation,primaryDestinations}=load('src/components/Nav.tsx');

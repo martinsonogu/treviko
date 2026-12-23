@@ -248,7 +248,7 @@ export default function Training() {
         <button className="button" disabled={busy} type="submit">
           {busy ? "Finding movements…" : "Get recommendations →"}
         </button>
-        <p className="muted">Deterministic recommendations · no live AI</p>
+        <p className="muted">Picked from the exercise library using your filters</p>
       </form>
       {error && (
         <RequestError
