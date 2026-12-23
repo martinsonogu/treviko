@@ -39,6 +39,35 @@ test("library has 40+ unique records and complete muscle coverage", () => {
     }
   }
 });
+test("alternatives work the same muscles at a similar difficulty", () => {
+  for (const e of exercises) {
+    assert.equal(
+      new Set(e.alternatives).size,
+      e.alternatives.length,
+      `${e.slug}: duplicate alternative`,
+    );
+    const muscles = [...e.primaryMuscles, ...e.secondaryMuscles];
+    for (const slug of e.alternatives) {
+      const alt = service.getExercise(slug);
+      const altMuscles = [...alt.primaryMuscles, ...alt.secondaryMuscles];
+      assert.ok(
+        alt.primaryMuscles.some((m) => muscles.includes(m)) ||
+          e.primaryMuscles.some((m) => altMuscles.includes(m)),
+        `${e.slug} -> ${slug}: no shared muscle`,
+      );
+      assert.ok(
+        experienceLevels.indexOf(alt.difficulty) <= experienceLevels.indexOf(e.difficulty) + 1,
+        `${e.slug} -> ${slug}: ${alt.difficulty} is too big a step up from ${e.difficulty}`,
+      );
+      if (e.primaryMuscles.includes("Traps") && alt.primaryMuscles.includes("Traps"))
+        assert.equal(
+          alt.targetRegion,
+          e.targetRegion,
+          `${e.slug} -> ${slug}: different trap region`,
+        );
+    }
+  }
+});
 for (const [phrase, expected] of [
   ["I want to train my traps.", ["Traps"]],
   ["How can I grow my lats?", ["Lats"]],

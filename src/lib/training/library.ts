@@ -39,7 +39,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["chest-supported-row", "incline-y-raise", "band-shrug"],
+    alternatives: ["band-shrug"],
   },
   {
     id: "row",
@@ -80,7 +80,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-shrug", "incline-y-raise", "band-shrug"],
+    alternatives: ["prone-w-raise", "band-pull-apart", "seated-cable-row"],
   },
   {
     id: "yraise",
@@ -166,7 +166,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-shrug", "chest-supported-row", "incline-y-raise"],
+    alternatives: ["dumbbell-shrug"],
   },
   {
     id: "pulldown",
@@ -206,7 +206,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["pull-up", "band-pulldown", "dumbbell-pullover"],
+    alternatives: ["band-pulldown", "dumbbell-pullover", "one-arm-dumbbell-row"],
   },
   {
     id: "pull-up",
@@ -287,7 +287,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["lat-pulldown", "pull-up", "dumbbell-pullover"],
+    alternatives: ["lat-pulldown", "dumbbell-pullover", "bent-over-band-row"],
   },
   {
     id: "dumbbell-pullover",
@@ -682,7 +682,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["hammer-curl", "band-curl", "chin-up"],
+    alternatives: ["hammer-curl", "band-curl"],
   },
   {
     id: "hammer-curl",
@@ -722,7 +722,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-curl", "band-curl", "chin-up"],
+    alternatives: ["dumbbell-curl", "band-curl"],
   },
   {
     id: "band-curl",
@@ -763,7 +763,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-curl", "hammer-curl", "chin-up"],
+    alternatives: ["dumbbell-curl", "hammer-curl"],
   },
   {
     id: "chin-up",
