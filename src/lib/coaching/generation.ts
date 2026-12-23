@@ -21,6 +21,7 @@ import { profileForCoach } from "../profile/personalisation";
 import type { UserProfile } from "../profile/schema";
 import type { Food, Recipe } from "../nutrition/schema";
 import { recipeFits } from "../nutrition/service";
+import { cleanDraftWording } from "./user-wording";
 import {
   planIntentSchema,
   resolvePlanScope,
@@ -369,7 +370,7 @@ Also identify plan intent. trainingRequested/nutritionRequested refer to the CUR
       );
       stage = "validation";
       payload = materialiseDraft(
-        draft,
+        cleanDraftWording(draft),
         context.profile,
         reference.foods,
         recipes,
