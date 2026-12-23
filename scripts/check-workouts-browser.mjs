@@ -42,6 +42,14 @@ try{
   assert.equal(layout.overflow,false,JSON.stringify({width,...layout}));assert.ok(layout.inputHeight>=44);assert.ok(layout.barBottom<=layout.navTop+1,JSON.stringify({width,...layout}));console.log(`Passed workout layout ${width}x${height}: numeric targets, overflow and navigation clearance`);
  }
  await input('.workoutSet input[type=number]','20.5');await input('.workoutSet input[type=number]:nth-of-type(2)','10');await evaluate(`document.querySelector('.workoutSet input[type=checkbox]').click()`);await wait(`document.querySelector('.workoutSet').classList.contains('setDone')`);
+ // Rest timer: starts on Done, +15s, survives a remount, Skip clears it, and it ends with "Rest over".
+ const restKey='treviko:rest-timer:88888888-8888-4888-8888-888888888888',restText=`(document.querySelector('.restTimer')?.textContent??'')`;
+ await wait(`${restText}.includes('Rest 1:00')&&${restText}.includes('set 1')`);await clickText('+15s');await wait(`${restText}.includes('Rest 1:15')`);
+ await evaluate(`window.__workoutTest.advanceClock(10000)`);await wait(`${restText}.includes('Rest 1:05')`);assert.ok(await evaluate(`sessionStorage.getItem('${restKey}')!==null`));
+ await evaluate(`window.__workoutTest.remount()`);await wait(`${restText}.includes('Rest 1:05')`);
+ await clickText('Skip rest');await wait(`!document.querySelector('.restTimer')`);assert.equal(await evaluate(`sessionStorage.getItem('${restKey}')`),null);
+ await evaluate(`document.querySelector('.workoutSet input[type=checkbox]').click()`);await evaluate(`document.querySelector('.workoutSet input[type=checkbox]').click()`);await wait(`${restText}.includes('Rest 1:00')`);
+ await evaluate(`window.__workoutTest.advanceClock(61000)`);await wait(`${restText}.includes('Rest over')`);assert.equal(await evaluate(`sessionStorage.getItem('${restKey}')`),null);console.log('Passed rest timer: start, +15s, reload, skip, finish');
  await input('.workoutEditor>section:nth-of-type(2) .workoutSet input[type=number]','30');await evaluate(`document.querySelectorAll('.workoutEditor>section')[1].querySelector('.workoutSet input[type=checkbox]').click()`);
  await clickText('Add set');await wait(`document.querySelectorAll('.workoutSet').length===5`);
  await evaluate(`window.__workoutTest.failNext=true`);await clickText('Save progress');await wait(`document.querySelector('[role=alert]')`);assert.ok(await evaluate(`document.querySelector('[role=alert]').textContent.includes('Fixture save failed')`));await clickText('Save progress');await wait(`document.querySelector('.workoutSaveBar').textContent.includes('Progress saved to your account')`);
