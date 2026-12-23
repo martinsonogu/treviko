@@ -7,6 +7,10 @@ export default function CoachMessage({ entry }: { entry: ChatEntry }) {
     entry.role === "coach"
       ? workoutActionLink(entry.response?.workoutAction ?? entry.restoredWorkoutAction)
       : null;
+  // Safety, off-topic and error replies are fixed text rather than generated.
+  const prewritten =
+    entry.role === "coach" &&
+    (entry.response?.mode === "policy" || entry.response?.mode === "unavailable");
   return (
     <div className={`bubble ${entry.role}`}>
       <span className="chatSpeaker">
@@ -15,7 +19,8 @@ export default function CoachMessage({ entry }: { entry: ChatEntry }) {
         ) : (
           <>
             <KivoAvatar decorative />
-            <span>Kivo · {entry.response?.mode === "live" ? "Live AI" : "Guidance"}</span>
+            <span>Kivo</span>
+            {prewritten && <span className="pill">Pre-written reply</span>}
           </>
         )}
       </span>
