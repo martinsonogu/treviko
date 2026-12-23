@@ -209,6 +209,13 @@ export default function AuthForm({
                 ? "Send reset link"
                 : "Update password"}
       </button>
+      {mode === "signup" && (
+        <p className="authConsent">
+          By creating an account, you agree to our <Link href="/terms">Terms of use</Link> and
+          confirm you’ve read our <Link href="/privacy">Privacy policy</Link>. You must be 18 or
+          older.
+        </p>
+      )}
       <div className="authSecondary">
         {mode === "login" ? (
           <>

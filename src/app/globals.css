@@ -181,3 +181,7 @@ html.coachKeyboardOpen{scroll-padding-block-end:12px}
 html{scroll-padding-block-start:90px}
 @media(max-width:650px){html{scroll-padding-block-start:76px}}
 .coachKeyboardOpen .topbar{position:static}
+.siteFooter{border-top:1px solid #dfe6df;padding:14px 0;font-size:13px;color:#60776c}.legalLinks{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}.legalLinks a{min-height:44px;display:inline-flex;align-items:center}.legalLinks a:hover,.legalLinks a:focus-visible{color:#176b4b;text-decoration:underline;text-underline-offset:3px}.authFooter{display:flex;flex-direction:column;align-items:center}.authFooter .legalLinks{justify-content:center}
+.authConsent{margin:-6px 0 0;font-size:12px;line-height:1.6;color:#60776c;text-align:center}.authConsent a,.inlineLegalLink{color:#176b4b;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.legalPage{max-width:760px;padding:32px;line-height:1.6}.legalPage h1{font-size:clamp(30px,5vw,42px);letter-spacing:-1.2px}.legalPage header{margin-bottom:22px}.legalPage header p{margin:0;font-size:14px}.legalPage h2{margin:32px 0 10px}.legalPage h3{margin:20px 0 6px}.legalPage ul{padding-left:22px;margin:0 0 14px}.legalPage li{margin-bottom:6px}.legalPage a{color:#176b4b;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+@media(max-width:650px){.legalPage{padding:20px}}
