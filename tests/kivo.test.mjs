@@ -25,7 +25,7 @@ test('restored historical messages retain exact contents and are displayed under
  const original={id:'old-chat',title:'Original title',messages:[{id:'old-message',role:'assistant',content,response_mode:'live',response_status:'ok',exercises:[]}]};
  const snapshot=JSON.stringify(original);const [entry]=savedChatEntries(original);
  assert.equal(entry.text,content);assert.equal(entry.id,'old-message');assert.equal(JSON.stringify(original),snapshot);
- const html=render(Message,{entry});assert.match(html,/<span>Kivo<\/span>/);assert.doesNotMatch(html,/Pre-written reply|Live AI|Guidance/);assert.match(html,/I am Treviko/);assert.match(html,/&lt;script&gt;private&lt;\/script&gt;/);assert.doesNotMatch(html,/<script>/);
+ const html=render(Message,{entry});assert.match(html,/<span>Kivo<\/span>/);assert.doesNotMatch(html,/Pre-written reply|Live AI|Guidance/);assert.match(html,/I am Treviko/);assert.match(html,/&lt;script&gt;private&lt;\/script&gt;/);assert.doesNotMatch(html,/<script/i);
  const user=render(Message,{entry:{role:'user',text:'My original request'}});assert.match(user,/>You<\/span>/);assert.doesNotMatch(user,/kivoAvatar/);
 });
 test('every reply is labelled Kivo and only fixed replies carry a pre-written tag',()=>{
