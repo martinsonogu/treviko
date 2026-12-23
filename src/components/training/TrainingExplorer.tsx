@@ -1,7 +1,16 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { exercises } from "@/lib/exercises";
-import { identifyMuscles, recommend } from "@/lib/training/service";
+import {
+  applyTrainingRequest,
+  describeTrainingForm,
+  equipmentPresets as presets,
+  muscleProblem,
+  parseTrainingRequest,
+  type SpaceOption,
+  type TrainingForm,
+} from "@/lib/training/parse-request";
+import { recommend } from "@/lib/training/service";
 import {
   equipmentOptions,
   experienceLevels,
@@ -13,59 +22,158 @@ import {
 } from "@/lib/training/types";
 import ExerciseCard from "@/components/training/ExerciseCard";
 
-const presets: Record<string, Equipment[]> = {
-  gym: [...equipmentOptions],
-  home: ["dumbbells", "resistance-band"],
-  limited: [],
+type FiltersProps = {
+  experience: Experience;
+  location: SpaceOption;
+  equipment: Equipment[];
+  onExperience: (experience: Experience) => void;
+  onLocation: (location: SpaceOption) => void;
+  onEquipment: (item: Equipment, checked: boolean) => void;
 };
+export function TrainingFilters({
+  experience,
+  location,
+  equipment,
+  onExperience,
+  onLocation,
+  onEquipment,
+}: FiltersProps) {
+  return (
+    <>
+      <div className="filterGrid">
+        <label className="field">
+          Experience
+          <select value={experience} onChange={(e) => onExperience(e.target.value as Experience)}>
+            {experienceLevels.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Training space
+          <select value={location} onChange={(e) => onLocation(e.target.value as SpaceOption)}>
+            <option value="gym">Gym</option>
+            <option value="home">Home</option>
+            <option value="limited">Limited equipment</option>
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Available equipment</legend>
+        <p className="muted">
+          Space presets are a starting point. Uncheck anything you don’t have. No selections means
+          bodyweight only.
+        </p>
+        <div className="equipmentGrid">
+          {equipmentOptions.map((item) => (
+            <label key={item}>
+              <input
+                type="checkbox"
+                checked={equipment.includes(item)}
+                onChange={(e) => onEquipment(item, e.target.checked)}
+              />{" "}
+              {item.replaceAll("-", " ")}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </>
+  );
+}
+export function RequestError({
+  message,
+  choices,
+  onChoose,
+}: {
+  message: string;
+  choices: Muscle[];
+  onChoose: (muscle: Muscle) => void;
+}) {
+  return (
+    <div className="notice" role="alert">
+      <p>{message}</p>
+      {choices.length > 0 && (
+        <div className="chips">
+          {choices.map((choice) => (
+            <button type="button" key={choice} className="chip" onClick={() => onChoose(choice)}>
+              {choice}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 export default function Training() {
   const [muscle, setMuscle] = useState<Muscle>("Traps");
   const [experience, setExperience] = useState<Experience>("beginner");
   const [equipment, setEquipment] = useState<Equipment[]>(presets.gym);
-  const [location, setLocation] = useState("gym");
+  const [location, setLocation] = useState<SpaceOption>("gym");
   const [message, setMessage] = useState("");
   const [results, setResults] = useState<Exercise[]>(() =>
     recommend({ muscle: "Traps", experience: "beginner", equipment: presets.gym }),
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [choices, setChoices] = useState<Muscle[]>([]);
   const [summary, setSummary] = useState("Traps · beginner");
+  const [resultsMuscle, setResultsMuscle] = useState<Muscle>("Traps");
   const [browse, setBrowse] = useState(false);
   const requestVersion = useRef(0);
   function changed() {
     requestVersion.current++;
     setBusy(false);
     setError("");
+    setChoices([]);
     setResults([]);
     setSummary("Preferences changed. Get recommendations to refresh your selection.");
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const matches = message.trim() ? identifyMuscles(message) : [muscle];
-    if (matches.length !== 1) {
-      setError(
-        matches.length
-          ? "Please target one muscle group at a time."
-          : "No supported muscle found. Try “I want to train my traps” or choose a muscle and clear the request.",
-      );
-      return;
+    let form: TrainingForm = { muscle, experience, location, equipment };
+    let understood = "";
+    if (message.trim()) {
+      const parsed = parseTrainingRequest(message);
+      form = applyTrainingRequest(parsed, form);
+      setExperience(form.experience);
+      setLocation(form.location);
+      setEquipment(form.equipment);
+      const problem = muscleProblem(parsed);
+      if (problem) {
+        changed();
+        setError(problem.message);
+        setChoices(problem.choices);
+        return;
+      }
+      understood = describeTrainingForm(form);
     }
-    const target = matches[0];
+    await search(form, understood);
+  }
+  async function search(form: TrainingForm, understood: string) {
+    const target = form.muscle;
     setMuscle(target);
     setBusy(true);
     setError("");
+    setChoices([]);
     const version = ++requestVersion.current;
     try {
       const response = await fetch("/api/v1/training/recommendations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ muscle: target, experience, equipment }),
+        body: JSON.stringify({
+          muscle: target,
+          experience: form.experience,
+          equipment: form.equipment,
+        }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error?.message || "Recommendations could not load.");
       if (version !== requestVersion.current) return;
       setResults(body.data);
-      setSummary(`${target} · ${experience}`);
+      setResultsMuscle(target);
+      setSummary(understood || `${target} · ${form.experience}`);
     } catch (cause) {
       if (version === requestVersion.current)
         setError(
@@ -117,72 +225,42 @@ export default function Training() {
             ))}
           </div>
         </fieldset>
-        <div className="filterGrid">
-          <label className="field">
-            Experience
-            <select
-              value={experience}
-              onChange={(e) => {
-                changed();
-                setExperience(e.target.value as Experience);
-              }}
-            >
-              {experienceLevels.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Training space
-            <select
-              value={location}
-              onChange={(e) => {
-                changed();
-                setLocation(e.target.value);
-                setEquipment(presets[e.target.value]);
-              }}
-            >
-              <option value="gym">Gym</option>
-              <option value="home">Home</option>
-              <option value="limited">Limited equipment</option>
-            </select>
-          </label>
-        </div>
-        <fieldset>
-          <legend>Available equipment</legend>
-          <p className="muted">
-            Space presets are a starting point. Uncheck anything you don’t have. No selections means
-            bodyweight only.
-          </p>
-          <div className="equipmentGrid">
-            {equipmentOptions.map((item) => (
-              <label key={item}>
-                <input
-                  type="checkbox"
-                  checked={equipment.includes(item)}
-                  onChange={(e) => {
-                    changed();
-                    setEquipment((current) =>
-                      e.target.checked ? [...current, item] : current.filter((x) => x !== item),
-                    );
-                  }}
-                />{" "}
-                {item.replaceAll("-", " ")}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <TrainingFilters
+          experience={experience}
+          location={location}
+          equipment={equipment}
+          onExperience={(value) => {
+            changed();
+            setExperience(value);
+          }}
+          onLocation={(value) => {
+            changed();
+            setLocation(value);
+            setEquipment(presets[value]);
+          }}
+          onEquipment={(item, checked) => {
+            changed();
+            setEquipment((current) =>
+              checked ? [...current, item] : current.filter((x) => x !== item),
+            );
+          }}
+        />
         <button className="button" disabled={busy} type="submit">
           {busy ? "Finding movements…" : "Get recommendations →"}
         </button>
         <p className="muted">Deterministic recommendations · no live AI</p>
       </form>
       {error && (
-        <p className="notice" role="alert">
-          {error}
-        </p>
+        <RequestError
+          message={error}
+          choices={choices}
+          onChoose={(choice) => {
+            // The controls already show what the request asked for; search with the chosen muscle.
+            const form = { muscle: choice, experience, location, equipment };
+            setMessage("");
+            void search(form, describeTrainingForm(form));
+          }}
+        />
       )}
       <section aria-busy={busy}>
         <div className="sectionheading">
@@ -200,7 +278,13 @@ export default function Training() {
         )}
         <div className="cards">
           {results.map((exercise) => (
-            <ExerciseCard key={exercise.id} exercise={exercise} />
+            <ExerciseCard
+              key={exercise.id}
+              exercise={exercise}
+              alsoTrains={
+                exercise.primaryMuscles.includes(resultsMuscle) ? undefined : resultsMuscle
+              }
+            />
           ))}
         </div>
       </section>
