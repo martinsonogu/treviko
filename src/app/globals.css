@@ -177,3 +177,7 @@ html.coachKeyboardOpen{scroll-padding-block-end:12px}
 .workoutSet.withoutLoad,.workoutSetHeader.withoutLoad{grid-template-columns:30px minmax(0,1fr) 48px}.workoutSessionActions{display:grid;gap:10px}.workoutSessionActions p{font-size:13px;margin:0}.workoutSessionActions>.textbutton{min-height:44px;display:inline-flex;align-items:center}.workoutSessionActions .pill{justify-self:start}.workoutReady .button{min-height:44px}.workoutRecovery{border-top:1px solid #dfe6df;margin-top:12px;padding-top:8px}.workoutRecovery summary{min-height:44px;padding:10px 0;cursor:pointer;font-size:13px;color:#496457}
 
 .completionSets{list-style:none;margin:0;padding:0;display:grid;gap:6px}.completionExercises .completionSets li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;border:0;border-radius:8px;padding:8px 10px;background:#f1f6f1;font-size:14px}.completionSets li span:last-child{overflow-wrap:anywhere}.previousWorkoutSummary{border-left:3px solid #b2d4bd;padding-left:10px}.previousWorkoutSummary .textbutton{min-height:44px;display:inline-flex;align-items:center}
+.topbar{position:sticky;top:0;z-index:15;background:#f5f7f3}
+html{scroll-padding-block-start:90px}
+@media(max-width:650px){html{scroll-padding-block-start:76px}}
+.coachKeyboardOpen .topbar{position:static}
