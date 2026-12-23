@@ -41,10 +41,18 @@ try{
   const layout=await evaluate(`(()=>{const input=document.querySelector('.workoutSet input'),bar=document.querySelector('.workoutSaveBar'),nav=document.querySelector('.appNav-mobile');return {overflow:document.documentElement.scrollWidth>innerWidth,inputHeight:input.getBoundingClientRect().height,barBottom:bar.getBoundingClientRect().bottom,navTop:getComputedStyle(nav).display==='none'?innerHeight:nav.getBoundingClientRect().top};})()`);
   assert.equal(layout.overflow,false,JSON.stringify({width,...layout}));assert.ok(layout.inputHeight>=44);assert.ok(layout.barBottom<=layout.navTop+1,JSON.stringify({width,...layout}));console.log(`Passed workout layout ${width}x${height}: numeric targets, overflow and navigation clearance`);
  }
+ // The sticky save bar must never cover content the browser scrolls into view (focus, keyboard, links).
+ const assertBarClearance=async(label)=>{for(const [width,height] of [[390,844],[1280,900]]){
+  await command('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<850});
+  const covered=await evaluate(`(async()=>{const bar=document.querySelector('.workoutSaveBar'),found=[];for(const element of document.querySelectorAll('.workoutEditor>section .workoutSet input, .workoutEditor>section .prescribedWorkout + p, .workoutEditor>section .prescribedWorkout ~ p.muted')){window.scrollTo(0,0);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));element.scrollIntoView({block:'end'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const box=element.getBoundingClientRect(),barBox=bar.getBoundingClientRect(),sticky=getComputedStyle(bar).position==='sticky';if(sticky&&box.bottom>barBox.top+1&&box.top<barBox.bottom)found.push((element.getAttribute('aria-label')||element.textContent).slice(0,40)+' '+Math.round(box.bottom)+'>'+Math.round(barBox.top));}window.scrollTo(0,0);return {found,sticky:getComputedStyle(bar).position,bar:Math.round(bar.getBoundingClientRect().height)};})()`);
+  assert.deepEqual(covered.found,[],`${label} ${width}x${height} (${covered.sticky}, bar ${covered.bar}px)`);
+  console.log(`Passed save-bar clearance ${label} ${width}x${height}: bar ${covered.bar}px, ${covered.sticky}`);
+ }};
+ await assertBarClearance('without rest timer');
  await input('.workoutSet input[type=number]','20.5');await input('.workoutSet input[type=number]:nth-of-type(2)','10');await evaluate(`document.querySelector('.workoutSet input[type=checkbox]').click()`);await wait(`document.querySelector('.workoutSet').classList.contains('setDone')`);
  // Rest timer: starts on Done, +15s, survives a remount, Skip clears it, and it ends with "Rest over".
  const restKey='treviko:rest-timer:88888888-8888-4888-8888-888888888888',restText=`(document.querySelector('.restTimer')?.textContent??'')`;
- await wait(`${restText}.includes('Rest 1:00')&&${restText}.includes('set 1')`);await clickText('+15s');await wait(`${restText}.includes('Rest 1:15')`);
+ await wait(`${restText}.includes('Rest 1:00')&&${restText}.includes('set 1')`);assert.equal(await evaluate(`getComputedStyle(document.querySelector('.workoutSaveBar')).position`),'sticky','The bar stays in view while resting');await assertBarClearance('with rest timer');await clickText('+15s');await wait(`${restText}.includes('Rest 1:15')`);
  await evaluate(`window.__workoutTest.advanceClock(10000)`);await wait(`${restText}.includes('Rest 1:05')`);assert.ok(await evaluate(`sessionStorage.getItem('${restKey}')!==null`));
  await evaluate(`window.__workoutTest.remount()`);await wait(`${restText}.includes('Rest 1:05')`);
  await clickText('Skip rest');await wait(`!document.querySelector('.restTimer')`);assert.equal(await evaluate(`sessionStorage.getItem('${restKey}')`),null);
