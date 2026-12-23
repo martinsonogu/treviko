@@ -20,10 +20,11 @@ import {
   countLabel,
 } from "@/lib/workouts/presentation";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   completedSets,
   durationMinutes,
+  hasRecordedProgress,
   performanceSchema,
   sessionSchema,
   type Performance,
@@ -98,6 +99,28 @@ export default function WorkoutEditor({
       }
     });
   }, [initial, storageKey]);
+  // While the save bar is stuck to the bottom, keep scrolled-to content (focus, links) clear of it.
+  const measureSaveBar = useCallback((bar: HTMLDivElement | null) => {
+    if (!bar) return;
+    const root = document.documentElement;
+    const update = () => {
+      const style = getComputedStyle(bar);
+      const clearance =
+        style.position === "sticky" ? bar.offsetHeight + (parseFloat(style.bottom) || 0) + 16 : 0;
+      root.style.setProperty("--workout-bar-clearance", `${Math.ceil(clearance)}px`);
+      root.classList.toggle("workoutBarStuck", clearance > 0);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      root.classList.remove("workoutBarStuck");
+      root.style.removeProperty("--workout-bar-clearance");
+    };
+  }, []);
   function updateRest(next: RestState | null, at: number) {
     setRest(next);
     setRestOver(false);
@@ -567,6 +590,7 @@ export default function WorkoutEditor({
       </label>
       {saved.snapshot.recovery && <p>Recovery: {saved.snapshot.recovery}</p>}
       <div
+        ref={measureSaveBar}
         className="workoutSaveBar"
         data-save-state={busy ? "saving" : error ? "error" : dirty ? "unsaved" : "saved"}
       >
@@ -578,7 +602,9 @@ export default function WorkoutEditor({
                 ? "Saved workout record."
                 : dirty
                   ? "Unsaved changes"
-                  : "Ready to resume · showing saved progress.")}
+                  : hasRecordedProgress(saved.performance)
+                    ? "Ready to resume · showing saved progress."
+                    : "Workout started · log your first set when you’re ready.")}
         </p>
         {error && (
           <p role="alert" className="notice">
