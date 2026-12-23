@@ -4,6 +4,15 @@ import Link from "next/link";
 import { workoutMeasurement } from "@/lib/workouts/measurement";
 import WorkoutDate from "./WorkoutDate";
 import WorkoutCompletion from "./WorkoutCompletion";
+import RestTimer from "./RestTimer";
+import {
+  extendRest,
+  parseStoredRest,
+  restAfterTick,
+  restRemaining,
+  restTimerKey,
+  type RestTimer as RestState,
+} from "@/lib/workouts/rest-timer";
 import {
   friendlyWorkoutName,
   isSplitWorkoutName,
@@ -48,9 +57,14 @@ export default function WorkoutEditor({
     [notice, setNotice] = useState(""),
     [conflict, setConflict] = useState(false),
     [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
+  const [rest, setRest] = useState<RestState | null>(null),
+    [restOver, setRestOver] = useState(false),
+    [restAnnouncement, setRestAnnouncement] = useState(""),
+    [now, setNow] = useState(0);
   const lock = useRef(false),
     packet = useRef<Packet | null>(null),
-    storageKey = `treviko:workout-draft:${initial.id}`;
+    storageKey = `treviko:workout-draft:${initial.id}`,
+    restKey = restTimerKey(initial.id);
   const open = saved.status === "in_progress";
   const hasLoad = saved.snapshot.exercises.some(
     (exercise, index) => workoutMeasurement(exercise, draft.exercises[index]).showLoad,
@@ -84,6 +98,61 @@ export default function WorkoutEditor({
       }
     });
   }, [initial, storageKey]);
+  function updateRest(next: RestState | null, at: number) {
+    setRest(next);
+    setRestOver(false);
+    setNow(at);
+    try {
+      if (next) sessionStorage.setItem(restKey, JSON.stringify(next));
+      else sessionStorage.removeItem(restKey);
+    } catch {
+      /* The countdown still runs on this page without local storage. */
+    }
+  }
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        if (initial.status !== "in_progress") {
+          sessionStorage.removeItem(restKey);
+          return;
+        }
+        const restored = parseStoredRest(sessionStorage.getItem(restKey), Date.now());
+        if (restored) {
+          setRest(restored);
+          setNow(Date.now());
+        } else sessionStorage.removeItem(restKey);
+      } catch {
+        /* A lost countdown must not prevent loading the workout. */
+      }
+    });
+  }, [initial.status, restKey]);
+  useEffect(() => {
+    if (!rest) return;
+    const tick = () => {
+      const current = Date.now();
+      if (restRemaining(rest, current) > 0) return setNow(current);
+      setRest(null);
+      setRestOver(true);
+      try {
+        sessionStorage.removeItem(restKey);
+      } catch {
+        /* Nothing to clear without local storage. */
+      }
+      setRestAnnouncement("Rest over. Ready for your next set.");
+      try {
+        navigator.vibrate?.(200);
+      } catch {
+        /* Vibration is optional. */
+      }
+    };
+    const timer = window.setInterval(tick, 250);
+    return () => window.clearInterval(timer);
+  }, [rest, restKey]);
+  useEffect(() => {
+    if (!restOver) return;
+    const timer = window.setTimeout(() => setRestOver(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [restOver]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (dirty) {
@@ -395,11 +464,29 @@ export default function WorkoutEditor({
                     type="checkbox"
                     checked={set.done}
                     disabled={!open || busy || conflict}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const checked = event.target.checked;
                       editExercise(index, (row) => {
-                        row.sets[setIndex].done = event.target.checked;
-                      })
-                    }
+                        row.sets[setIndex].done = checked;
+                      });
+                      const at = Date.now();
+                      const next = restAfterTick(
+                        draft.exercises,
+                        index,
+                        setIndex,
+                        checked,
+                        exercise.restSeconds,
+                        at,
+                      );
+                      if (next) {
+                        updateRest(next, at);
+                        setRestAnnouncement(`Rest started: ${next.seconds} seconds.`);
+                      } else if (
+                        checked ||
+                        (rest?.exerciseIndex === index && rest.setIndex === setIndex)
+                      )
+                        updateRest(null, at);
+                    }}
                   />
                 </label>
               </div>
@@ -497,6 +584,31 @@ export default function WorkoutEditor({
           <p role="alert" className="notice">
             {error}
           </p>
+        )}
+        <p className="visuallyHidden" aria-live="polite">
+          {restAnnouncement}
+        </p>
+        {open && (rest || restOver) && (
+          <RestTimer
+            remaining={rest ? restRemaining(rest, now) : 0}
+            after={
+              rest
+                ? `${saved.snapshot.exercises[rest.exerciseIndex]?.name ?? "your set"} set ${rest.setIndex + 1}`
+                : ""
+            }
+            finished={!rest}
+            onSkip={() => {
+              updateRest(null, Date.now());
+              setRestAnnouncement("Rest skipped.");
+            }}
+            onExtend={() => {
+              if (!rest) return;
+              const at = Date.now();
+              const next = extendRest(rest, at);
+              updateRest(next, at);
+              setRestAnnouncement(`Added 15 seconds: ${restRemaining(next, at)} seconds left.`);
+            }}
+          />
         )}
         {open && (
           <>
