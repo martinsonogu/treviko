@@ -147,13 +147,20 @@ export default function InlineProposal({
             unchanged.
           </p>
         )}
-      <p className="muted">
-        {payload.exerciseSwaps?.length ? "Confirmed equipment" : "Equipment used"}:{" "}
-        {payload.equipment.map(equipmentLabel).join(", ") || "Bodyweight"}.{" "}
-        {available
-          ? "Checked against your confirmed equipment; preferences and plan version are checked again when saving."
-          : ""}
-      </p>
+      {payload.days.length > 0 ? (
+        <p className="muted">
+          {payload.exerciseSwaps?.length ? "Confirmed equipment" : "Equipment used"}:{" "}
+          {payload.equipment.map(equipmentLabel).join(", ") || "Bodyweight"}.{" "}
+          {available
+            ? "Checked against your confirmed equipment; preferences and plan version are checked again when saving."
+            : ""}
+        </p>
+      ) : (
+        // Meal plans have no workouts, so training equipment doesn't apply to them.
+        available && (
+          <p className="muted">Preferences and plan version are checked again when saving.</p>
+        )
+      )}
       {payload.days.map((day) => (
         <details className="inlineWorkout" key={day.weekday}>
           <summary>
