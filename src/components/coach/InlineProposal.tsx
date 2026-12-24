@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { exercises } from "@/lib/exercises";
 import { weekdays } from "@/lib/coaching/today";
 import type { PlanProposal } from "@/lib/coaching/schema";
+import { equipmentLabel } from "@/lib/training/types";
 const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 export function proposalExpired(expiresAt: string, now: number) {
   return new Date(expiresAt).getTime() <= now;
@@ -148,7 +149,7 @@ export default function InlineProposal({
         )}
       <p className="muted">
         {payload.exerciseSwaps?.length ? "Confirmed equipment" : "Equipment used"}:{" "}
-        {payload.equipment.join(", ").replaceAll("-", " ") || "Bodyweight"}.{" "}
+        {payload.equipment.map(equipmentLabel).join(", ") || "Bodyweight"}.{" "}
         {available
           ? "Checked against your confirmed equipment; preferences and plan version are checked again when saving."
           : ""}

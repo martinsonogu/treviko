@@ -3,6 +3,7 @@ import { exercises } from "@/lib/exercises";
 import { friendlyWorkoutName } from "@/lib/workouts/presentation";
 import { weekdays } from "@/lib/coaching/today";
 import type { PlanPayload } from "@/lib/coaching/schema";
+import { equipmentLabel } from "@/lib/training/types";
 export default function PlanPreview({
   payload,
   section = "all",
@@ -64,7 +65,7 @@ export default function PlanPreview({
             <span>Available time: up to {payload.sessionMinutes} minutes</span>
           </div>
           <p className="muted">
-            Confirmed equipment: {payload.equipment.join(", ").replaceAll("-", " ") || "Bodyweight"}
+            Confirmed equipment: {payload.equipment.map(equipmentLabel).join(", ") || "Bodyweight"}
           </p>
         </>
       )}

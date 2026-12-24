@@ -27,8 +27,20 @@ export const equipmentOptions = [
   "leg-curl-machine",
 ] as const;
 export type Equipment = (typeof equipmentOptions)[number];
+const equipmentLabels: Record<Equipment, string> = {
+  dumbbells: "dumbbells",
+  bench: "bench",
+  "resistance-band": "resistance band",
+  "pull-up-bar": "pull-up bar",
+  "cable-machine": "cable machine",
+  "lat-pulldown-machine": "lat pulldown machine",
+  "chest-press-machine": "chest press machine",
+  "leg-extension-machine": "leg extension machine",
+  "leg-curl-machine": "leg curl machine",
+};
+/** Readable name for an equipment ID, for every place equipment is shown to users. */
 export function equipmentLabel(equipment: Equipment): string {
-  return equipment.replaceAll("-", " ");
+  return equipmentLabels[equipment];
 }
 export type ExerciseImage = {
   position: "start" | "finish";
