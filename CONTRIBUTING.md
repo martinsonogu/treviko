@@ -54,6 +54,15 @@ TREVIKO_LOCAL_INTEGRATION=true APP_ORIGIN=http://localhost:3000 npm run test:int
 
 This test uses real local Auth and PostgREST and creates two temporary users for cross-account isolation and deletion checks. It uses loopback URLs and sends no valid AI request. For a source-only check, the regular suite uses an in-memory Postgres runtime and mocked providers.
 
+To check Kivo against the live model before changing the model or a prompt, set `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env.local`, then run:
+
+```sh
+TREVIKO_LIVE_EVAL=true npm run eval:kivo
+TREVIKO_LIVE_EVAL=true npm run eval:kivo -- --only safety-injury,plan-equipment
+```
+
+It runs a fixed set of synthetic conversations and plans through the real coach and plan services, then checks the replies: no internal wording, no model-generated nutrition numbers or invented prices, no repeated questions, plans and swaps that use only confirmed equipment, and the exact safety replies from `src/lib/coach/safety.ts`. It prints pass or fail per case with its token usage, and a cost estimate if `OPENAI_INPUT_PRICE_PER_MILLION` and `OPENAI_OUTPUT_PRICE_PER_MILLION` are set. It sends only these synthetic cases, never touches Supabase, and uses the app's `COACH_*` timeouts, output caps and daily token limit (a full run uses roughly 70,000–110,000 tokens, so raise `COACH_DAILY_TOKEN_LIMIT` for the run if it stops early). It spends API credit, does nothing without `TREVIKO_LIVE_EVAL=true`, and never runs in CI. Model replies vary, so rerun a failing case before treating it as a regression. The checks themselves are tested offline in `tests/kivo-eval-checks.test.mjs`.
+
 For a beta candidate, separately check signup and verification through the local email inbox, then onboarding, proposal confirmation, starting and resuming a workout, partial and full completion, History, Progress, preference review, conversation restore, and sign-out and sign-in. Use synthetic accounts. Record authenticated and mocked browser results separately. Run paid AI checks only on an approved development project with explicit request and token caps.
 
 ## Review boundaries
