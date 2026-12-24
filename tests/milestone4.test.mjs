@@ -61,7 +61,7 @@ test('saved preferences project only necessary fields, not display names or meas
  const fitness=projectCoachProfile(all,'fitness');assert.equal(fitness.foodBudget,undefined);assert.equal(fitness.dietaryPreferences,undefined);
  const nutrition=projectCoachProfile(all,'nutrition');assert.equal(nutrition.equipment,undefined);assert.match(nutrition.dietaryPreferences,/vegetarian/);
  assert.doesNotMatch(JSON.stringify(all),/Private display|weightKg|heightCm/);
- assert.match(profileForCoach(userProfileSchema.parse({age:16})).goals,/I am 16/);
+ assert.equal(profileForCoach(userProfileSchema.parse({age:30})).goals,undefined);
 });
 test('source fixture provenance, nutrient units and missing values remain explicit',()=>{
  assert.equal(fixtureFoods.length,4);for(const food of fixtureFoods){assert.equal(food.source,'development_fixture');assert.equal(food.verified,false);assert.match(food.sourceUrl,/fdc.nal.usda.gov/);assert.equal(food.preparation,'cooked');}

@@ -504,10 +504,10 @@ function Editor({ initial, onboarding = false, hasTrainingProgramme = false }: P
                   />
                 </label>
                 <label className="field">
-                  Age (13–120, optional)
+                  Age (18–120, optional)
                   <input
                     type="number"
-                    min={13}
+                    min={18}
                     max={120}
                     value={profile.age ?? ""}
                     onChange={(e) => nullableNumber("age", e.target.value)}
