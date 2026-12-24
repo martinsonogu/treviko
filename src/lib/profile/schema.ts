@@ -96,7 +96,7 @@ export const userProfileSchema = z
     mealsPerDay: z.number().int().min(1).max(8).nullable().default(null),
     heightCm: z.number().finite().min(80).max(250).nullable().default(null),
     weightKg: z.number().finite().min(20).max(500).nullable().default(null),
-    age: z.number().int().min(13).max(120).nullable().default(null),
+    age: z.number().int().min(18).max(120).nullable().default(null),
     onboardingStep: z.number().int().min(0).max(6).default(0),
     onboardingDeferred: z.boolean().default(false),
     onboardingComplete: z.boolean().default(false),

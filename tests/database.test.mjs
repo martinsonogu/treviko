@@ -15,6 +15,7 @@ async function database() {
     "202611050001_coaching_plans.sql",
     "202611050002_training_first.sql",
     "202612130001_onboarding_deferred.sql",
+    "202612240001_minimum_age_18.sql",
   ])
     await db.exec(
       await readFile(new URL("../supabase/migrations/" + migration, import.meta.url), "utf8"),
