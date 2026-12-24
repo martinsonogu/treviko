@@ -188,7 +188,7 @@ export default function WorkoutEditor({
   function change(next: Performance) {
     setDraft(next);
     setDirty(true);
-    setNotice("Unsaved edits. Save progress before leaving.");
+    setNotice("Unsaved edits");
     packet.current = null;
     try {
       sessionStorage.setItem(
@@ -323,6 +323,29 @@ export default function WorkoutEditor({
   }
   if ((showCompletion || !reviewCompleted) && saved.status === "completed")
     return <WorkoutCompletion session={saved} />;
+  // One confirmation, shown in the bar for finish and in Workout options for discard.
+  const confirmation = confirm && (
+    <section className="notice" aria-label={`Confirm ${confirm}`}>
+      <p>
+        {confirm === "finish"
+          ? `Finish with ${countLabel(completedSets(draft), "completed set")}? Unfinished sets remain recorded as incomplete. This locks the workout.`
+          : "Discard this unfinished workout? It will not count in completed history. This cannot be undone."}
+      </p>
+      <div className="chips">
+        <button
+          type="button"
+          className="button"
+          disabled={busy || conflict}
+          onClick={() => void persist(confirm)}
+        >
+          {confirm === "finish" ? "Confirm finish" : "Confirm discard"}
+        </button>
+        <button type="button" className="chip" disabled={busy} onClick={() => setConfirm(null)}>
+          Keep training
+        </button>
+      </div>
+    </section>
+  );
   return (
     <div className="stack workoutEditor">
       <header>
@@ -360,6 +383,33 @@ export default function WorkoutEditor({
             includes pauses.
           </p>
         )}
+        <details className="workoutRecovery">
+          <summary>Workout options · discard &amp; history</summary>
+          {open && (
+            <button
+              type="button"
+              className="textbutton"
+              disabled={busy || conflict}
+              onClick={() => setConfirm("discard")}
+            >
+              Discard workout
+            </button>
+          )}
+          {(open || error) && (
+            <button
+              type="button"
+              className="textbutton"
+              disabled={busy}
+              onClick={() => void reload()}
+            >
+              Reload saved workout{dirty ? " (replace local edits)" : ""}
+            </button>
+          )}
+          {confirm === "discard" && confirmation}
+          <Link className="textbutton" href="/training/history">
+            Training history →
+          </Link>
+        </details>
       </header>
       {saved.snapshot.warmup && <p className="notice">Warm-up: {saved.snapshot.warmup}</p>}
       {saved.snapshot.exercises.map((exercise, index) => {
@@ -594,50 +644,43 @@ export default function WorkoutEditor({
         className="workoutSaveBar"
         data-save-state={busy ? "saving" : error ? "error" : dirty ? "unsaved" : "saved"}
       >
-        <p role="status" aria-live="polite">
-          {busy
-            ? "Saving…"
-            : notice ||
-              (!open
-                ? "Saved workout record."
-                : dirty
-                  ? "Unsaved changes"
-                  : hasRecordedProgress(saved.performance)
-                    ? "Ready to resume · showing saved progress."
-                    : "Workout started · log your first set when you’re ready.")}
-        </p>
-        {error && (
-          <p role="alert" className="notice">
-            {error}
+        {/* One row: rest countdown, short save status, then the save and finish actions. */}
+        <div className="workoutBarRow">
+          {open && (rest || restOver) && (
+            <RestTimer
+              remaining={rest ? restRemaining(rest, now) : 0}
+              after={
+                rest
+                  ? `${saved.snapshot.exercises[rest.exerciseIndex]?.name ?? "your set"} set ${rest.setIndex + 1}`
+                  : ""
+              }
+              finished={!rest}
+              onSkip={() => {
+                updateRest(null, Date.now());
+                setRestAnnouncement("Rest skipped.");
+              }}
+              onExtend={() => {
+                if (!rest) return;
+                const at = Date.now();
+                const next = extendRest(rest, at);
+                updateRest(next, at);
+                setRestAnnouncement(`Added 15 seconds: ${restRemaining(next, at)} seconds left.`);
+              }}
+            />
+          )}
+          <p role="status" aria-live="polite" className="workoutBarStatus">
+            {busy
+              ? "Saving…"
+              : notice ||
+                (!open
+                  ? "Saved workout record."
+                  : dirty
+                    ? "Unsaved changes"
+                    : hasRecordedProgress(saved.performance)
+                      ? "Ready to resume · showing saved progress."
+                      : "Workout started · log your first set when you’re ready.")}
           </p>
-        )}
-        <p className="visuallyHidden" aria-live="polite">
-          {restAnnouncement}
-        </p>
-        {open && (rest || restOver) && (
-          <RestTimer
-            remaining={rest ? restRemaining(rest, now) : 0}
-            after={
-              rest
-                ? `${saved.snapshot.exercises[rest.exerciseIndex]?.name ?? "your set"} set ${rest.setIndex + 1}`
-                : ""
-            }
-            finished={!rest}
-            onSkip={() => {
-              updateRest(null, Date.now());
-              setRestAnnouncement("Rest skipped.");
-            }}
-            onExtend={() => {
-              if (!rest) return;
-              const at = Date.now();
-              const next = extendRest(rest, at);
-              updateRest(next, at);
-              setRestAnnouncement(`Added 15 seconds: ${restRemaining(next, at)} seconds left.`);
-            }}
-          />
-        )}
-        {open && (
-          <>
+          {open && (
             <div className="chips workoutPrimaryActions">
               <button
                 type="button"
@@ -656,61 +699,17 @@ export default function WorkoutEditor({
                 Finish workout
               </button>
             </div>
-            {confirm && (
-              <section className="notice" aria-label={`Confirm ${confirm}`}>
-                <p>
-                  {confirm === "finish"
-                    ? `Finish with ${countLabel(completedSets(draft), "completed set")}? Unfinished sets remain recorded as incomplete. This locks the workout.`
-                    : "Discard this unfinished workout? It will not count in completed history. This cannot be undone."}
-                </p>
-                <div className="chips">
-                  <button
-                    type="button"
-                    className="button"
-                    disabled={busy || conflict}
-                    onClick={() => void persist(confirm)}
-                  >
-                    {confirm === "finish" ? "Confirm finish" : "Confirm discard"}
-                  </button>
-                  <button
-                    type="button"
-                    className="chip"
-                    disabled={busy}
-                    onClick={() => setConfirm(null)}
-                  >
-                    Keep training
-                  </button>
-                </div>
-              </section>
-            )}
-          </>
+          )}
+        </div>
+        <p className="visuallyHidden" aria-live="polite">
+          {restAnnouncement}
+        </p>
+        {error && (
+          <p role="alert" className="notice">
+            {error}
+          </p>
         )}
-        <details className="workoutRecovery">
-          <summary>Workout options · discard &amp; history</summary>
-          {open && (
-            <button
-              type="button"
-              className="textbutton"
-              disabled={busy || conflict}
-              onClick={() => setConfirm("discard")}
-            >
-              Discard workout
-            </button>
-          )}
-          {(open || error) && (
-            <button
-              type="button"
-              className="textbutton"
-              disabled={busy}
-              onClick={() => void reload()}
-            >
-              Reload saved workout{dirty ? " (replace local edits)" : ""}
-            </button>
-          )}
-          <Link className="textbutton" href="/training/history">
-            Training history →
-          </Link>
-        </details>
+        {open && confirm === "finish" && confirmation}
       </div>
     </div>
   );

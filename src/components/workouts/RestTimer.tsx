@@ -15,28 +15,26 @@ export default function RestTimer({
 }) {
   if (finished)
     return (
-      <section className="notice restTimer" aria-label="Rest timer">
+      <section className="restTimer" aria-label="Rest timer">
         <p>
-          <strong>Rest over</strong> · ready for your next set.
+          <strong>Rest over</strong> <span className="restAfter">Ready for your next set</span>
         </p>
       </section>
     );
   return (
-    <section className="notice restTimer" aria-label="Rest timer">
+    <section className="restTimer" aria-label="Rest timer">
       <p>
         <strong role="timer" aria-label={`Rest, ${remaining} seconds left`}>
           Rest {formatRest(remaining)}
         </strong>{" "}
-        · after {after}
+        <span className="restAfter">after {after}</span>
       </p>
-      <div className="chips">
-        <button type="button" className="chip" onClick={onExtend}>
-          +{restExtensionSeconds}s
-        </button>
-        <button type="button" className="textbutton" onClick={onSkip}>
-          Skip rest
-        </button>
-      </div>
+      <button type="button" className="chip" onClick={onExtend}>
+        +{restExtensionSeconds}s
+      </button>
+      <button type="button" className="textbutton" onClick={onSkip}>
+        Skip rest
+      </button>
     </section>
   );
 }
