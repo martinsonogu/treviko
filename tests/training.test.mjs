@@ -122,11 +122,16 @@ test("recommendations prioritise primary targets and preserve duration units", (
     assert.ok(data.slice(firstSecondary).every((e) => !e.primaryMuscles.includes("Abs")));
   assert.equal(data.find((e) => e.slug === "forearm-plank").prescription.unit, "seconds");
 });
-test("no compatible exercises returns an empty result, never invented equipment", () =>
-  assert.deepEqual(
-    service.recommend({ muscle: "Biceps", experience: "beginner", equipment: [] }),
-    [],
-  ));
+test("beginners can train every muscle group without gym equipment", () => {
+  for (const muscle of muscleGroups) {
+    const results = service.recommend({ muscle, experience: "beginner", equipment: [] });
+    assert.ok(results.length, muscle);
+    assert.ok(
+      results.every((exercise) => exercise.requiredEquipment.length === 0),
+      muscle,
+    );
+  }
+});
 test("unknown slug is absent", () =>
   assert.equal(service.getExercise("not-an-exercise"), undefined));
 test("runtime validation rejects malformed and missing inputs", () => {
@@ -193,10 +198,10 @@ test("recommendation API validates JSON and returns deterministic metadata", asy
   assert.equal(body.meta.mode, "deterministic");
   assert.equal(body.error, null);
   assert.ok(body.data.length);
-  const empty = await (
+  const biceps = await (
     await recommendationRoute.POST(request({ ...valid, muscle: "Biceps", equipment: [] }))
   ).json();
-  assert.deepEqual(empty.data, []);
+  assert.deepEqual(biceps.data.map((e) => e.id).sort(), ["doorframe-row", "table-row"]);
 });
 test("every exercise maps to its own truthful media placeholder or attributed visual", () => {
   const Media = load("src/components/training/ExerciseMedia.tsx").default;

@@ -307,8 +307,9 @@ test("missing selection inputs limit cards without bypassing useful coaching", a
     assert.equal(result.body.status, "ok");
     assert.equal(calls.length, 3);
     assert.ok(calls[1].input.exerciseContext);
-    if (!profile.experience || message === "Train biceps")
-      assert.deepEqual(result.body.exerciseIds, []);
+    if (!profile.experience) assert.deepEqual(result.body.exerciseIds, []);
+    if (message === "Train biceps")
+      assert.deepEqual([...result.body.exerciseIds].sort(), ["doorframe-row", "table-row"]);
   }
 });
 test("unknown, duplicate and incompatible exercise IDs are rejected before review", async () => {

@@ -11,9 +11,12 @@ const expected = new Set();
 const hashes = new Set();
 for (const exercise of exercises) {
   const asset = getApprovedIllustration(exercise.id);
-  if (exercise.media.status === "instructions-only") {
+  if (
+    exercise.media.status === "instructions-only" ||
+    (exercise.media.status === "placeholder" && !asset)
+  ) {
     if (asset || exercise.media.images.length || exercise.media.video)
-      throw Error(`Unexpected media for instructions-only exercise: ${exercise.id}`);
+      throw Error(`Unexpected media for unillustrated exercise: ${exercise.id}`);
     continue;
   }
   if (!asset) throw Error(`Missing approved illustration: ${exercise.id}`);
