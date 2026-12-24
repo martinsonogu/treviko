@@ -1,14 +1,34 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { exercises } from "@/lib/exercises";
 import { getExercise } from "@/lib/training/service";
-import { equipmentLabel } from "@/lib/training/types";
+import { equipmentLabel, type Exercise } from "@/lib/training/types";
 import ExerciseMedia from "@/components/training/ExerciseMedia";
 import ExerciseInstructions from "@/components/training/ExerciseInstructions";
+import SetCount, { experienceFromQuery } from "@/components/training/SetCount";
 export function generateStaticParams() {
   return exercises.map((e) => ({ slug: e.slug }));
 }
-export default async function ExerciseDetail({ params }: { params: Promise<{ slug: string }> }) {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+// Only the set count reads the URL, so the rest of the guide stays a static shell.
+async function PersonalSetCount({
+  exercise,
+  searchParams,
+}: {
+  exercise: Exercise;
+  searchParams?: SearchParams;
+}) {
+  const query = await searchParams;
+  return <SetCount exercise={exercise} experience={experienceFromQuery(query?.experience)} />;
+}
+export default async function ExerciseDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams?: SearchParams;
+}) {
   const { slug } = await params;
   const exercise = getExercise(slug);
   if (!exercise) notFound();
@@ -30,11 +50,9 @@ export default async function ExerciseDetail({ params }: { params: Promise<{ slu
           Equipment:{" "}
           {exercise.requiredEquipment.map(equipmentLabel).join(", ") || "None (bodyweight)"}
         </p>
-        <span className="pill">
-          Library suggestion: {exercise.prescription.sets} × {exercise.prescription.reps}{" "}
-          {exercise.prescription.unit}
-        </span>
-        <p className="muted">Your personalised set count appears on the Training page.</p>
+        <Suspense fallback={<SetCount exercise={exercise} />}>
+          <PersonalSetCount exercise={exercise} searchParams={searchParams} />
+        </Suspense>
       </header>
       <ExerciseMedia exercise={exercise} />
       <ExerciseInstructions exercise={exercise} />
@@ -65,7 +83,8 @@ export default async function ExerciseDetail({ params }: { params: Promise<{ slu
               <Link className="textbutton" href={`/training/exercises/${e.slug}`}>
                 {e.name}
               </Link>{" "}
-              · {e.difficulty} · {e.requiredEquipment.map(equipmentLabel).join(", ") || "bodyweight"}
+              · {e.difficulty} ·{" "}
+              {e.requiredEquipment.map(equipmentLabel).join(", ") || "bodyweight"}
             </li>
           ))}
         </ul>

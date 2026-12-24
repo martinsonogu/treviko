@@ -121,6 +121,7 @@ export default function Training() {
   const [choices, setChoices] = useState<Muscle[]>([]);
   const [summary, setSummary] = useState("Traps · beginner");
   const [resultsMuscle, setResultsMuscle] = useState<Muscle>("Traps");
+  const [resultsExperience, setResultsExperience] = useState<Experience>("beginner");
   const [browse, setBrowse] = useState(false);
   const requestVersion = useRef(0);
   function changed() {
@@ -174,6 +175,7 @@ export default function Training() {
       if (version !== requestVersion.current) return;
       setResults(body.data);
       setResultsMuscle(target);
+      setResultsExperience(form.experience);
       setSummary(understood || `${target} · ${form.experience}`);
     } catch (cause) {
       if (version === requestVersion.current)
@@ -285,6 +287,7 @@ export default function Training() {
               alsoTrains={
                 exercise.primaryMuscles.includes(resultsMuscle) ? undefined : resultsMuscle
               }
+              experience={resultsExperience}
             />
           ))}
         </div>
