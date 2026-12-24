@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exercises } from "@/lib/exercises";
 import { getExercise } from "@/lib/training/service";
+import { equipmentLabel } from "@/lib/training/types";
 import ExerciseMedia from "@/components/training/ExerciseMedia";
 import ExerciseInstructions from "@/components/training/ExerciseInstructions";
 export function generateStaticParams() {
@@ -27,7 +28,7 @@ export default async function ExerciseDetail({ params }: { params: Promise<{ slu
         <p className="muted">Secondary: {exercise.secondaryMuscles.join(", ") || "None listed"}</p>
         <p>
           Equipment:{" "}
-          {exercise.requiredEquipment.join(", ").replaceAll("-", " ") || "None (bodyweight)"}
+          {exercise.requiredEquipment.map(equipmentLabel).join(", ") || "None (bodyweight)"}
         </p>
         <span className="pill">
           Library suggestion: {exercise.prescription.sets} × {exercise.prescription.reps}{" "}
@@ -64,7 +65,7 @@ export default async function ExerciseDetail({ params }: { params: Promise<{ slu
               <Link className="textbutton" href={`/training/exercises/${e.slug}`}>
                 {e.name}
               </Link>{" "}
-              · {e.difficulty} · {e.requiredEquipment.join(", ") || "bodyweight"}
+              · {e.difficulty} · {e.requiredEquipment.map(equipmentLabel).join(", ") || "bodyweight"}
             </li>
           ))}
         </ul>

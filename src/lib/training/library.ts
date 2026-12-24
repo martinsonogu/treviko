@@ -152,7 +152,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -232,7 +232,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: pull-up-bar.",
+      "Prepare and check: pull up bar.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Check the bar is securely installed and rated for your weight; use a safe step to reach it.",
     ],
@@ -273,7 +273,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -354,7 +354,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: chest-press-machine.",
+      "Prepare and check: chest press machine.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Read the machine instructions and fully insert the weight-stack pin before starting.",
     ],
@@ -592,7 +592,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -749,7 +749,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -789,7 +789,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: pull-up-bar.",
+      "Prepare and check: pull up bar.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Check the bar is securely installed and rated for your weight; use a safe step to reach it.",
     ],
@@ -830,7 +830,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -870,7 +870,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: cable-machine.",
+      "Prepare and check: cable machine.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Read the machine instructions and fully insert the weight-stack pin before starting.",
     ],
@@ -1098,7 +1098,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: leg-extension-machine.",
+      "Prepare and check: leg extension machine.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Read the machine instructions and fully insert the weight-stack pin before starting.",
     ],
@@ -1179,7 +1179,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -1219,7 +1219,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: leg-curl-machine.",
+      "Prepare and check: leg curl machine.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Read the machine instructions and fully insert the weight-stack pin before starting.",
     ],
@@ -1408,7 +1408,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -1739,7 +1739,7 @@ const library: Exercise[] = [
       "Check the band for damage and secure any anchor before loading it.",
     ],
     setup: [
-      "Prepare and check: resistance-band.",
+      "Prepare and check: resistance band.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Inspect the band and test any anchor with light tension before starting.",
     ],
@@ -1779,7 +1779,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: cable-machine.",
+      "Prepare and check: cable machine.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Read the machine instructions and fully insert the weight-stack pin before starting.",
     ],

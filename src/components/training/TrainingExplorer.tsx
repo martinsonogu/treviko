@@ -12,6 +12,7 @@ import {
 } from "@/lib/training/parse-request";
 import { recommend } from "@/lib/training/service";
 import {
+  equipmentLabel,
   equipmentOptions,
   experienceLevels,
   muscleGroups,
@@ -74,7 +75,7 @@ export function TrainingFilters({
                 checked={equipment.includes(item)}
                 onChange={(e) => onEquipment(item, e.target.checked)}
               />{" "}
-              {item.replaceAll("-", " ")}
+              {equipmentLabel(item)}
             </label>
           ))}
         </div>
