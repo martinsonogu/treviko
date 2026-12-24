@@ -215,7 +215,7 @@ test("the filter controls render the understood request", () => {
   );
   assert.match(html, /<option value="intermediate" selected="">/);
   assert.match(html, /<option value="home" selected="">/);
-  const checked = [...html.matchAll(/<input type="checkbox"( checked="")?\/> ([a-z ]+)</g)];
+  const checked = [...html.matchAll(/<input type="checkbox"( checked="")?\/> ([a-z -]+)</g)];
   assert.equal(checked.length, 9);
   assert.deepEqual(
     checked.filter((match) => match[1]).map((match) => match[2]),

@@ -232,7 +232,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: pull up bar.",
+      "Prepare and check: pull-up bar.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Check the bar is securely installed and rated for your weight; use a safe step to reach it.",
     ],
@@ -789,7 +789,7 @@ const library: Exercise[] = [
       "Keep the surrounding area clear and check equipment stability.",
     ],
     setup: [
-      "Prepare and check: pull up bar.",
+      "Prepare and check: pull-up bar.",
       "Use a stable surface and adjust equipment to your height before starting.",
       "Check the bar is securely installed and rated for your weight; use a safe step to reach it.",
     ],

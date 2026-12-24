@@ -9,7 +9,12 @@ import {
   profileSaveDestination,
   programmeReviewDestination,
 } from "./profile-save";
-import { equipmentOptions, experienceLevels, muscleGroups } from "@/lib/training/types";
+import {
+  equipmentLabel,
+  equipmentOptions,
+  experienceLevels,
+  muscleGroups,
+} from "@/lib/training/types";
 function CsvField({
   label,
   value,
@@ -284,7 +289,7 @@ function Editor({ initial, onboarding = false, hasTrainingProgramme = false }: P
                           )
                         }
                       />
-                      {item.replaceAll("-", " ")}
+                      {equipmentLabel(item)}
                     </label>
                   ))}
                 </div>
@@ -521,7 +526,7 @@ function Editor({ initial, onboarding = false, hasTrainingProgramme = false }: P
               <dd>
                 {profile.equipment === null
                   ? "Not confirmed"
-                  : profile.equipment.join(", ") || "Bodyweight only"}
+                  : profile.equipment.map(equipmentLabel).join(", ") || "Bodyweight only"}
               </dd>
               <dt>Training days</dt>
               <dd>{profile.trainingDays ?? "Not provided"}</dd>

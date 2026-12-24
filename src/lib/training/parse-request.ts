@@ -1,5 +1,6 @@
 import { identifyMuscles } from "@/lib/training/service";
 import {
+  equipmentLabel,
   equipmentOptions,
   type Equipment,
   type Experience,
@@ -140,7 +141,7 @@ const spaceLabels: Record<SpaceOption, string> = {
   home: "Home",
   limited: "Limited equipment",
 };
-const label = (item: Equipment) => item.replaceAll("-", " ");
+const label = equipmentLabel;
 const list = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")} or ${items.at(-1)}` : items.join("");
 
