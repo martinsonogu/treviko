@@ -23,8 +23,19 @@ test("internal wording is caught and ordinary coaching passes", () => {
     "These are flexible meal ideas rather than exact recipes.",
     "Given your goal, start with two full-body sessions.",
     "Provided you warm up well, add a set next week.",
+    // Line breaks and double spaces are not wording; the app's filter only normalises them.
+    "Start with goblet squats.\n\nKeep each session short.  Rest a day between sessions.",
   ])
     assert.deepEqual(check.internalWording(text, withoutInternalWording), [], text);
+  assert.deepEqual(
+    check.internalWording(
+      "Eat regular meals.\nSince no recipe catalog was provided, I kept it simple.",
+      withoutInternalWording,
+    ),
+    [
+      `describes what was or wasn't provided to the model: "Since no recipe catalog was provided, I kept it simple."`,
+    ],
+  );
 });
 
 test("nutrition numbers are caught, qualitative advice and body weight pass", () => {

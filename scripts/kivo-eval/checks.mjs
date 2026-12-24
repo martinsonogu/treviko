@@ -6,13 +6,26 @@
 const internalNames =
   /\b(?:system prompt|developer (?:message|prompt)|tool calls?|function calls?|json|schema|exerciseIds?|recipeIds?|workoutEvidence|requestedScope|resolvedGoal|savedPlanContext|exerciseContext|repairFeedback)\b/i;
 
+const squash = (value) => value.replace(/\s+/g, " ").trim();
+
 /** Internal or system wording. `withoutInternalWording` is the app's own #11 sentence filter. */
 export function internalWording(text, withoutInternalWording) {
   const problems = [];
   const name = text.match(internalNames);
   if (name) problems.push(`names an internal input: "${name[0]}"`);
-  if (withoutInternalWording && withoutInternalWording(text) !== text)
-    problems.push("describes what was or wasn't provided to the model");
+  if (withoutInternalWording) {
+    // The filter rejoins sentences with single spaces, so compare words, not line breaks.
+    const kept = squash(withoutInternalWording(text));
+    if (kept !== squash(text)) {
+      const dropped = text
+        .split(/(?<=[.!?])\s+|\n+/)
+        .map(squash)
+        .find((sentence) => sentence && !kept.includes(sentence));
+      problems.push(
+        `describes what was or wasn't provided to the model: "${(dropped ?? "").slice(0, 160)}"`,
+      );
+    }
+  }
   return problems;
 }
 
