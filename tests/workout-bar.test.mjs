@@ -35,7 +35,7 @@ const status = (performance) => {
   const html = renderToStaticMarkup(
     withAppRouter(React.createElement(Editor, { initial: session(performance), previous: [] })),
   );
-  return html.match(/<p role="status" aria-live="polite">([^<]*)<\/p>/)?.[1];
+  return html.match(/<p role="status" aria-live="polite"[^>]*>([^<]*)<\/p>/)?.[1];
 };
 const fresh = () => schema.emptyPerformance(snapshot);
 
@@ -80,4 +80,37 @@ test("the save bar stays sticky with the rest timer and reserves its measured he
   const source = fs.readFileSync("src/components/workouts/WorkoutEditor.tsx", "utf8");
   assert.match(source, /ref=\{measureSaveBar\}/);
   assert.match(source, /new ResizeObserver\(update\)/);
+});
+
+test("the bar is one compact row and workout options sit at the top of the workout", () => {
+  const html = renderToStaticMarkup(
+    withAppRouter(React.createElement(Editor, { initial: session(fresh()), previous: [] })),
+  );
+  const bar = html.slice(html.indexOf('class="workoutSaveBar"'));
+  const row = bar.slice(0, bar.indexOf('<p class="visuallyHidden"'));
+  assert.match(row, /class="workoutBarRow"/);
+  assert.match(row, /role="status" aria-live="polite" class="workoutBarStatus"/);
+  assert.match(row, />Save progress<\/button>/);
+  assert.match(row, />Finish workout<\/button>/);
+  assert.doesNotMatch(bar, /workoutRecovery|Workout options/, "options are not in the bar");
+  const header = html.slice(0, html.indexOf("</header>"));
+  assert.match(
+    header,
+    /<details class="workoutRecovery"><summary>Workout options · discard &amp; history<\/summary>/,
+  );
+  assert.match(header, /Discard workout/);
+  assert.match(header, /Training history/);
+  const css = fs.readFileSync("src/app/globals.css", "utf8");
+  assert.match(
+    css,
+    /\.workoutSaveBar \.button,\.workoutSaveBar \.chip\{min-height:44px;min-width:44px\}/,
+  );
+  // Phones keep a sticky bar now that it is compact.
+  assert.doesNotMatch(css, /max-width:450px\)\{[^@]*\.workoutSaveBar\{position:static\}/);
+});
+
+test("editing shows a short unsaved status", () => {
+  const source = fs.readFileSync("src/components/workouts/WorkoutEditor.tsx", "utf8");
+  assert.match(source, /setNotice\("Unsaved edits"\)/);
+  assert.doesNotMatch(source, /Save progress before leaving/);
 });
