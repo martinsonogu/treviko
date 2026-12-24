@@ -69,3 +69,17 @@ test("the guide page shows the library default in its static shell", async () =>
   assert.match(rendered, /Library suggestion: 3 × 10–15 reps/);
   assert.match(rendered, /Incline Y-Raise/);
 });
+
+test("card links only carry a known experience level", () => {
+  const exercise = getExercise("incline-y-raise");
+  for (const experience of ["javascript:alert(1)", '"><script>x</script>', "expert", ""]) {
+    const card = html(ExerciseCard, { exercise, experience });
+    assert.match(card, /href="\/training\/exercises\/incline-y-raise"/, experience);
+    assert.doesNotMatch(card, /experience=|javascript:|<script/i, experience);
+  }
+  for (const experience of experienceLevels)
+    assert.match(
+      html(ExerciseCard, { exercise, experience }),
+      new RegExp(`href="/training/exercises/incline-y-raise\\?experience=${experience}"`),
+    );
+});

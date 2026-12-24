@@ -44,7 +44,14 @@ export function TrainingFilters({
       <div className="filterGrid">
         <label className="field">
           Experience
-          <select value={experience} onChange={(e) => onExperience(e.target.value as Experience)}>
+          <select
+            value={experience}
+            onChange={(e) => {
+              // Accept only the listed levels, never arbitrary text from the page.
+              const level = experienceLevels.find((item) => item === e.target.value);
+              if (level) onExperience(level);
+            }}
+          >
             {experienceLevels.map((level) => (
               <option key={level} value={level}>
                 {level}
