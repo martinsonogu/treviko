@@ -484,3 +484,86 @@ test("confirmed conversation-only availability is validated in the plan snapshot
     "The current explicit goal takes precedence over older conversational interests",
   );
 });
+test("proposals never show users wording about what the model was given", async () => {
+  const { withoutInternalWording } = load("src/lib/coaching/user-wording.ts");
+  assert.match(coachPersonalityInstructions, /Never mention what was or was not provided/);
+  assert.equal(
+    withoutInternalWording(
+      "Since no recipe catalog was provided, I used flexible meal ideas rather than exact recipes.",
+    ),
+    "I used flexible meal ideas rather than exact recipes.",
+  );
+  for (const internal of [
+    "No recipe IDs were supplied.",
+    "I only used the candidates provided in the context.",
+    "The server didn't include a catalogue, so these are general ideas.",
+    "Without a JSON schema given to me, I kept this short.",
+    "I don’t have access to the database.",
+  ])
+    assert.doesNotMatch(
+      withoutInternalWording(`Good start. ${internal} Keep protein in each meal.`),
+      /catalog|candidates|IDs|server|JSON|database|supplied|provided/i,
+      internal,
+    );
+  for (const normal of [
+    "Provided you warm up well, start with two sets.",
+    "Given your goal, each session pairs a push with a pull.",
+    "These are flexible meal ideas rather than exact recipes.",
+    "Rest days are included so you recover between sessions.",
+  ])
+    assert.equal(withoutInternalWording(normal), normal);
+
+  assert.match(
+    withoutInternalWording(
+      "I don't have access to your allergy details, so always check food labels.",
+    ),
+    /always check food labels/i,
+  );
+  // Safety sentences lose only their opening internal clause.
+  assert.equal(
+    withoutInternalWording(
+      "No allergy data was provided in the context, so always check food labels.",
+    ),
+    "Always check food labels.",
+  );
+  assert.equal(
+    withoutInternalWording(
+      "Since no recipe IDs were supplied, check each ingredient for allergens.",
+    ),
+    "Check each ingredient for allergens.",
+  );
+  // When the internal wording can't be removed as a leading clause, the sentence stays as written.
+  for (const safety of [
+    "Stop if you feel pain, even though no injury details were provided in the context.",
+    "Check labels because no allergen data was supplied.",
+    "See a doctor before starting; the medical context provided is limited.",
+  ])
+    assert.equal(withoutInternalWording(`Good start. ${safety}`), `Good start. ${safety}`);
+
+  const leaky =
+    "Since no recipe catalog was provided, I used flexible meal ideas rather than exact recipes.";
+  const mock = transport({
+    ...draft,
+    rationale: `Three full-body sessions build strength. ${leaky}`,
+    assumptions: ["No recipe IDs were supplied.", "Dinner is the main meal."],
+    meals: [{ ...draft.meals[0], guidance: `${leaky} Add vegetables you enjoy.` }],
+  });
+  const plan = await generatePlanProposal(
+    context,
+    config,
+    monitor,
+    new AbortController().signal,
+    mock,
+  );
+  const shown = JSON.stringify(plan);
+  assert.doesNotMatch(shown, /catalog|recipe IDs|supplied|provided/i);
+  assert.match(
+    plan.rationale,
+    /^Three full-body sessions build strength\. I used flexible meal ideas/,
+  );
+  assert.ok(plan.assumptions.includes("Dinner is the main meal."));
+  assert.equal(
+    plan.meals[0].guidance,
+    "I used flexible meal ideas rather than exact recipes. Add vegetables you enjoy.",
+  );
+});

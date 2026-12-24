@@ -60,7 +60,7 @@ test("successful onboarding verifies the saved response, persists completion and
   assert.equal(state.saved[0].onboardingStep, 6);
   assert.deepEqual(
     state.events.map((e) => e[0]),
-    ["start", "request", "saved", "replace", "refresh"],
+    ["start", "request", "saved", "replace", "finished"],
   );
   const destination = new URL(
     state.events.find((e) => e[0] === "replace")[1],
@@ -72,7 +72,7 @@ test("successful onboarding verifies the saved response, persists completion and
     /Create my training programme using my saved goals, experience, equipment, schedule/,
   );
   assert.equal(destination.hash, "#plan-workspace");
-  assert.equal(state.lock.inFlight, true);
+  assert.equal(state.lock.inFlight, false);
 });
 test("finishing an incomplete profile on /profile redirects to the dashboard", async () => {
   const state = harness();
@@ -125,7 +125,7 @@ test("HTTP 200 with an incomplete or mismatched save never navigates or claims s
     assert.match(state.errors[0], /did not confirm/);
   }
 });
-test("duplicate submissions before a render and during navigation send only one PATCH", async () => {
+test("duplicate active submissions are blocked and completed profiles may retry navigation", async () => {
   let resolve;
   let requests = 0;
   const waiting = new Promise((r) => {
@@ -144,12 +144,14 @@ test("duplicate submissions before a render and during navigation send only one 
   assert.equal(requests, 1);
   assert.ok(!state.events.some((e) => e[0] === "replace"));
   resolve();
-  await first;
+  assert.equal(await first, "saved");
   assert.equal(
-    await persistProfileAndNavigate(emptyProfile(), finalOptions(false), state.dependencies),
-    "ignored",
+    await persistProfileAndNavigate(state.saved[0], finalOptions(false), state.dependencies),
+    "saved",
   );
-  assert.equal(requests, 1);
+  assert.equal(requests, 2);
+  assert.equal(state.saved[1].onboardingComplete, true);
+  assert.equal(state.lock.inFlight, false);
 });
 test("existing profile edits can save and keep editing without forced navigation or completion changes", async () => {
   const profile = {
@@ -299,4 +301,22 @@ test("deferred setup stays incomplete and resumes the first missing required ste
     );
   assert.match(render(state.saved[0]), /href="\/onboarding"/);
   assert.match(render(ready), /href="\/coach\?plan=1/);
+});
+
+test("confirmed save exposes a destination and unlocks when navigation throws", async () => {
+  const state = harness();
+  state.dependencies.router.replace = () => {
+    throw new Error("Navigation failed");
+  };
+  assert.equal(
+    await persistProfileAndNavigate(emptyProfile(), finalOptions(true), state.dependencies),
+    "saved",
+  );
+  assert.deepEqual(
+    state.events.find(([event]) => event === "saved"),
+    ["saved", profileSaveDestination(true)],
+  );
+  assert.equal(state.saved[0].onboardingComplete, true);
+  assert.equal(state.lock.inFlight, false);
+  assert.deepEqual(state.errors, []);
 });

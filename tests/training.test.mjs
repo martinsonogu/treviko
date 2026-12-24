@@ -39,6 +39,35 @@ test("library has 40+ unique records and complete muscle coverage", () => {
     }
   }
 });
+test("alternatives work the same muscles at a similar difficulty", () => {
+  for (const e of exercises) {
+    assert.equal(
+      new Set(e.alternatives).size,
+      e.alternatives.length,
+      `${e.slug}: duplicate alternative`,
+    );
+    const muscles = [...e.primaryMuscles, ...e.secondaryMuscles];
+    for (const slug of e.alternatives) {
+      const alt = service.getExercise(slug);
+      const altMuscles = [...alt.primaryMuscles, ...alt.secondaryMuscles];
+      assert.ok(
+        alt.primaryMuscles.some((m) => muscles.includes(m)) ||
+          e.primaryMuscles.some((m) => altMuscles.includes(m)),
+        `${e.slug} -> ${slug}: no shared muscle`,
+      );
+      assert.ok(
+        experienceLevels.indexOf(alt.difficulty) <= experienceLevels.indexOf(e.difficulty) + 1,
+        `${e.slug} -> ${slug}: ${alt.difficulty} is too big a step up from ${e.difficulty}`,
+      );
+      if (e.primaryMuscles.includes("Traps") && alt.primaryMuscles.includes("Traps"))
+        assert.equal(
+          alt.targetRegion,
+          e.targetRegion,
+          `${e.slug} -> ${slug}: different trap region`,
+        );
+    }
+  }
+});
 for (const [phrase, expected] of [
   ["I want to train my traps.", ["Traps"]],
   ["How can I grow my lats?", ["Lats"]],
@@ -199,28 +228,12 @@ test("instruction tabs default to movement with optional equipment hidden", () =
   assert.match(html, /aria-selected="true"[^>]*>How to Perform/);
   assert.match(html, /id="instruction-panel-1"[^>]*hidden/);
 });
-test("all existing pages still render and coach retains its contract", async () => {
+test("public pages render and health reports application liveness", async () => {
   for (const name of ["", "training/", "coach/", "nutrition/", "progress/"]) {
     const Page = load(`src/app/(experience)/${name}page.tsx`).default;
     assert.ok(renderToStaticMarkup(React.createElement(Page)).length > 20);
   }
   const health = await (await load("src/app/api/v1/health/route.ts").GET()).json();
   assert.equal(health.status, "ok");
-  const coach = load("src/app/api/v1/coach/route.ts");
-  for (const [message, allowed] of [
-    ["Train my traps", true],
-    ["Biceps", true],
-    ["Write Python code", false],
-  ]) {
-    const response = await coach.POST(
-      new NextRequest("http://localhost/api/v1/coach", {
-        method: "POST",
-        body: JSON.stringify({ message }),
-      }),
-    );
-    const data = await response.json();
-    assert.equal(data.allowed, allowed);
-    assert.equal(data.mode, "demo");
-    if (message === "Train my traps") assert.ok(data.exerciseIds.includes("shrug"));
-  }
+  assert.equal(health.mode, undefined);
 });

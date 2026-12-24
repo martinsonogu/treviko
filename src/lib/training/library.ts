@@ -39,7 +39,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["chest-supported-row", "incline-y-raise", "band-shrug"],
+    alternatives: ["band-shrug"],
   },
   {
     id: "row",
@@ -80,7 +80,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-shrug", "incline-y-raise", "band-shrug"],
+    alternatives: ["prone-w-raise", "band-pull-apart", "seated-cable-row"],
   },
   {
     id: "yraise",
@@ -92,24 +92,28 @@ const library: Exercise[] = [
     difficulty: "beginner",
     targetRegion: "Lower traps",
     instructions: [
-      "Choose a comfortable range and establish a stable starting position.",
-      "Lie chest-down on a low incline and lift light weights diagonally into a Y.",
-      "Lower.",
-      "Keep the movement controlled and breathe throughout; reset before repeating.",
+      "Set an adjustable bench to a low incline (about 30°) and lie chest-down with your feet on the floor.",
+      "Let your arms hang straight down, holding light dumbbells with your thumbs pointing up.",
+      "Draw your shoulder blades down and back, then raise your arms up and out at about 45° to form a Y.",
+      "Lift until your arms are roughly in line with your body. Pause for a moment without shrugging.",
+      "Lower slowly over two to three seconds and repeat.",
     ],
     commonMistakes: [
-      "Rolling shoulders in circles instead of following the described path.",
-      "Using momentum or moving your head forward.",
+      "Shrugging your shoulders towards your ears, which shifts the work to the upper traps.",
+      "Using weights that are too heavy, so you swing or jerk the arms up.",
+      "Lifting your chest off the bench or arching your lower back.",
+      "Raising your arms straight forward instead of out to a Y.",
     ],
     safetyTips: [
-      "Start with light resistance and stop if you feel pain.",
-      "Keep the surrounding area clear and check equipment stability.",
+      "Start with very light weights, or none at all. This exercise needs far less load than rows or presses.",
+      "Stop if you feel pinching or pain in the front or top of your shoulder.",
+      "Only lift as high as you can without pain or shrugging.",
     ],
     setup: [
       "Prepare and check: dumbbells, bench.",
-      "Use a stable surface and adjust equipment to your height before starting.",
       "Set the bench on level ground and confirm its adjustment pin is fully engaged.",
-      "Choose weights you can lift into and out of position without straining.",
+      "Set a low incline of about 30° so your chest is supported and your arms can hang freely.",
+      "Place light dumbbells on the floor beside the bench so you can pick them up once you're lying down.",
     ],
     prescription: {
       sets: 3,
@@ -121,7 +125,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-shrug", "chest-supported-row", "band-shrug"],
+    alternatives: ["prone-w-raise", "band-pull-apart", "dumbbell-reverse-fly"],
   },
   {
     id: "band-shrug",
@@ -162,7 +166,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-shrug", "chest-supported-row", "incline-y-raise"],
+    alternatives: ["dumbbell-shrug"],
   },
   {
     id: "pulldown",
@@ -202,7 +206,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["pull-up", "band-pulldown", "dumbbell-pullover"],
+    alternatives: ["band-pulldown", "dumbbell-pullover", "one-arm-dumbbell-row"],
   },
   {
     id: "pull-up",
@@ -283,7 +287,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["lat-pulldown", "pull-up", "dumbbell-pullover"],
+    alternatives: ["lat-pulldown", "dumbbell-pullover", "bent-over-band-row"],
   },
   {
     id: "dumbbell-pullover",
@@ -678,7 +682,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["hammer-curl", "band-curl", "chin-up"],
+    alternatives: ["hammer-curl", "band-curl"],
   },
   {
     id: "hammer-curl",
@@ -718,7 +722,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-curl", "band-curl", "chin-up"],
+    alternatives: ["dumbbell-curl", "band-curl"],
   },
   {
     id: "band-curl",
@@ -759,7 +763,7 @@ const library: Exercise[] = [
       images: [],
       video: null,
     },
-    alternatives: ["dumbbell-curl", "hammer-curl", "chin-up"],
+    alternatives: ["dumbbell-curl", "hammer-curl"],
   },
   {
     id: "chin-up",

@@ -122,3 +122,14 @@ export function durationMinutes(session: WorkoutSession) {
     ? Math.round((finish - start) / 60000)
     : null;
 }
+/** True once anything has been recorded: a load, reps or seconds, a ticked set or a note. */
+export function hasRecordedProgress(performance: Performance) {
+  return (
+    performance.notes.trim() !== "" ||
+    performance.exercises.some(
+      (exercise) =>
+        exercise.notes.trim() !== "" ||
+        exercise.sets.some((set) => set.done || set.amount !== null || set.load !== null),
+    )
+  );
+}

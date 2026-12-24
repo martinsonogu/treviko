@@ -34,6 +34,8 @@ npm run build
 
 Run typecheck and build sequentially. CI runs these four checks on pull requests. Tests mock paid AI calls and use PostgreSQL/PGlite for database protections.
 
+Run `npm run check:supabase` to check a configured Supabase project’s tables and RPC functions in read-only mode.
+
 Optional Chrome checks:
 
 ```sh

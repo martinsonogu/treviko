@@ -26,7 +26,6 @@ export async function persistProfileAndNavigate(
   const { lock, router, request } = dependencies;
   if (lock.inFlight) return "ignored" as const;
   lock.inFlight = true;
-  let navigating = false;
   try {
     dependencies.onStart();
     const validation = userProfileSchema.safeParse({
@@ -44,6 +43,7 @@ export async function persistProfileAndNavigate(
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(expected),
+      signal: AbortSignal.timeout(20000),
     });
     const body = await response.json();
     if (!response.ok || body.error)
@@ -72,9 +72,12 @@ export async function persistProfileAndNavigate(
     const destination = options.finish || options.defer ? options.destination : undefined;
     dependencies.onSaved(saved.data, destination);
     if (destination) {
-      router.replace(destination);
-      router.refresh();
-      navigating = true;
+      // The saved destination is already available as a link if routing fails.
+      try {
+        router.replace(destination);
+      } catch {
+        return "saved" as const;
+      }
     } else if (options.refresh) router.refresh();
     return "saved" as const;
   } catch (error) {
@@ -85,11 +88,8 @@ export async function persistProfileAndNavigate(
     );
     return "error" as const;
   } finally {
-    // Keep the final action locked until navigation unmounts the form.
-    if (!navigating) {
-      lock.inFlight = false;
-      dependencies.onFinish();
-    }
+    lock.inFlight = false;
+    dependencies.onFinish();
   }
 }
 export function profileSaveDestination(onboarding: boolean) {

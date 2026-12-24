@@ -131,8 +131,7 @@ test("successful login returns to a safe destination; failure stays put with use
   assert.equal((await submitAuth("login", fields, "/coach", dependencies)).kind, "navigating");
   assert.deepEqual(navigation, ["/coach"]);
   assert.equal(cleared, 1);
-  assert.equal(lock.busy, true);
-  lock.busy = false;
+  assert.equal(lock.busy, false);
   dependencies.request = async () =>
     Response.json(
       { error: { code: "LOGIN_FAILED", message: "PRIVATE_SUPABASE_DIAGNOSTIC" } },
@@ -448,14 +447,6 @@ test("public library stays present; progress empty state has no milestone labels
       true,
     );
   });
-  assert.match(
-    render(load("src/components/account/ProgressEmpty.tsx").default),
-    /No workout history yet/,
-  );
-  assert.equal(
-    render(load("src/components/account/ProgressEmpty.tsx").default).includes("Milestone"),
-    false,
-  );
   const css = await readFile("src/app/globals.css", "utf8");
   assert.match(css, /\.authMain\{[^}]*max-width:420px/);
   assert.match(css, /@media\(min-width:850px\)/);

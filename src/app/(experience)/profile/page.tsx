@@ -13,7 +13,7 @@ async function Content() {
   if (!profile)
     return (
       <p className="notice" role="alert">
-        Your profile could not load. Apply the Supabase migrations and try again.
+        Your profile could not load. Reload the page to try again.
       </p>
     );
   return (
