@@ -17,7 +17,8 @@ export async function proxy(request: NextRequest) {
         if (headers) Object.entries(headers).forEach(([name, value]) => response.headers.set(name, value));
       },
     },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(10000) }) },
+    // Short timeout: this runs before every matched response, and a failed check is tolerated below.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(3000) }) },
   });
   try { await db.auth.getClaims(); } catch { /* Protected services fail closed on invalid sessions. */ }
   response.headers.set('Cache-Control', 'private, no-store');
