@@ -567,3 +567,57 @@ test("proposals never show users wording about what the model was given", async 
     "I used flexible meal ideas rather than exact recipes. Add vegetables you enjoy.",
   );
 });
+
+test("barbell plan candidates and substitutions respect experience, rack and bench access", async () => {
+  const { planCandidates } = load("src/lib/coaching/validation.ts");
+  const beginner = ["barbell-romanian-deadlift", "barbell-curl"];
+  const intermediate = ["barbell-front-squat", "barbell-overhead-press", "barbell-bent-over-row"];
+  const thrust = "barbell-hip-thrust";
+  const lifts = [...beginner, ...intermediate, thrust];
+  const bodyweight = ["bodyweight-squat", "push-up", "prone-w-raise", "glute-bridge"];
+  for (const [experience, equipment, expected, exerciseIds] of [
+    ["beginner", ["barbell", "squat-rack"], beginner, [...bodyweight.slice(0, 3), ...beginner]],
+    [
+      "intermediate",
+      ["barbell", "squat-rack"],
+      [...beginner, ...intermediate],
+      [...intermediate, ...beginner],
+    ],
+    ["beginner", ["barbell", "bench"], [...beginner, thrust], [...bodyweight.slice(0, 3), thrust]],
+    ["intermediate", ["squat-rack", "bench"], [], bodyweight],
+  ]) {
+    const preferences = { ...profile, experience, equipment, sessionMinutes: 45 };
+    const eligible = planCandidates(preferences).map((exercise) => exercise.id);
+    assert.deepEqual(
+      lifts.filter((id) => eligible.includes(id)),
+      expected,
+    );
+    const mock = transport({
+      ...draft,
+      experience,
+      equipment,
+      sessionMinutes: 45,
+      days: draft.days.map((day) => ({ ...day, exerciseIds })),
+    });
+    const plan = await generatePlanProposal(
+      { ...context, profile: preferences },
+      config,
+      monitor,
+      new AbortController().signal,
+      mock,
+    );
+    const { candidates } = JSON.parse(mock.calls[1].input[0].content);
+    assert.deepEqual(
+      lifts.filter((id) => candidates.some((candidate) => candidate.id === id)),
+      expected,
+    );
+    for (const day of plan.days) {
+      assert.deepEqual(
+        day.exercises.map((item) => item.exerciseId).sort(),
+        [...exerciseIds].sort(),
+      );
+      for (const { substitutionId } of day.exercises)
+        if (substitutionId) assert.ok(eligible.includes(substitutionId), substitutionId);
+    }
+  }
+});
