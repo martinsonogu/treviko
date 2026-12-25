@@ -38,7 +38,9 @@ const equipmentNames: Record<Equipment, string> = {
   "leg-extension-machine": "leg extension machine",
   "leg-curl-machine": "leg curl machine",
   barbell: "bar[- ]?bells?",
-  "squat-rack": "(?:(?:squat|power)[- ])?racks?",
+  "squat-rack":
+    /(?:(?:squat|power)[\s-]+racks?|squat[\s-]+stands?|(?<!\b(?:dumbbells?|weights?|plates?|kettlebells?|shoes?|bikes?)[\s-]+)(?:rack(?=\s+(?:and|with)\s+(?:an?\s+)?(?:bar(?:bell)?|safety\s+(?:arms|pins))\b)|(?<=\b(?:barbell|(?<!(?:(?:pull|chin)[\s-]?ups?|protein)[\s-])bar(?:\s+for\s+squats?)?)\s+(?:and|with)\s+(?:a\s+)?)rack(?!\s+of\b)))/
+      .source,
 };
 
 const minuteWords: Record<string, number> = {

@@ -90,6 +90,9 @@ export default function SettingsOverview({
         {profile && dismissNotice && (
           <form action={dismissNotice}>
             <p>New equipment you can add: barbell, squat rack</p>
+            <Link className="settingsRowLink" href="/profile?step=equipment">
+              Add them in training preferences →
+            </Link>
             <button className="textbutton" type="submit" aria-label="Dismiss equipment notice">
               Dismiss
             </button>

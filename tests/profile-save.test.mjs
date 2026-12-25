@@ -196,13 +196,13 @@ test("validation and connection failures retain the form and do not redirect", a
   assert.doesNotMatch(offline.errors[0], /private/);
   assert.equal(offline.lock.inFlight, false);
 });
-function contentOfPage(file) {
-  const tree = load(file).default();
+function contentOfPage(file, query = {}) {
+  const tree = load(file).default({ searchParams: Promise.resolve(query) });
   const children = React.Children.toArray(tree.props.children);
   const suspense = children.find(
     (child) => React.isValidElement(child) && child.type === Symbol.for("react.suspense"),
   );
-  return suspense.props.children.type;
+  return () => suspense.props.children.type(suspense.props.children.props);
 }
 test("completed onboarding redirects home while /profile still renders saved preferences for editing", async () => {
   const session = load("src/lib/auth/session.ts"),
@@ -235,6 +235,10 @@ test("completed onboarding redirects home while /profile still renders saved pre
     const editor = await contentOfPage("src/app/(experience)/profile/page.tsx")();
     assert.deepEqual(editor.props.initial, saved);
     assert.equal(editor.props.onboarding, false);
+    const equipmentEditor = await contentOfPage("src/app/(experience)/profile/page.tsx", {
+      step: "equipment",
+    })();
+    assert.deepEqual(equipmentEditor.props.initial, { ...saved, onboardingStep: 2 });
     service.getProfile = async () => ({ ...saved, onboardingComplete: false });
     const onboarding = await contentOfPage("src/app/(experience)/onboarding/page.tsx")();
     assert.equal(onboarding.props.onboarding, true);
@@ -242,7 +246,13 @@ test("completed onboarding redirects home while /profile still renders saved pre
     service.getProfile = async () => ({ ...saved, sessionMinutes: null });
     const legacy = await contentOfPage("src/app/(experience)/onboarding/page.tsx")();
     assert.equal(legacy.props.initial.onboardingStep, 3);
-    assert.deepEqual(requested, ["/onboarding", "/profile", "/onboarding", "/onboarding"]);
+    assert.deepEqual(requested, [
+      "/onboarding",
+      "/profile",
+      "/profile",
+      "/onboarding",
+      "/onboarding",
+    ]);
   } finally {
     session.requirePageUser = previousUser;
     service.getProfile = previousProfile;

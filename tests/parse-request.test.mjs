@@ -151,7 +151,7 @@ test("equipment synonyms", () => {
     "bar and plates": "barbell",
     "squat rack": "squat-rack",
     "power rack": "squat-rack",
-    rack: "squat-rack",
+    "squat stands": "squat-rack",
     Dumbbell: "dumbbells",
     "a DB": "dumbbells",
     "resistance bands": "resistance-band",
@@ -171,6 +171,45 @@ test("equipment synonyms", () => {
     assert.deepEqual(parse(`only ${text}`).equipment, [item], text);
 });
 
+test("training and coach parsers only classify lifting racks as squat racks", () => {
+  const { declaredFacts } = load("src/lib/coach/context.ts");
+  const lifting = [
+    "squat rack",
+    "power rack",
+    "squat stands",
+    "rack and bar",
+    "barbell and rack",
+    "rack with safety arms",
+    "rack with safety pins",
+    "rack and a barbell",
+  ];
+  const other = [
+    "rack",
+    "dumbbell rack",
+    "weight rack",
+    "plate rack",
+    "kettlebell rack",
+    "rack of dumbbells",
+    "shoe rack",
+    "bike rack",
+    "shoe/bike rack",
+    "pull-up bar and rack",
+    "chin-up bar and rack",
+    "dumbbell rack and barbell",
+    "barbell and rack of dumbbells",
+  ];
+  for (const phrase of [...lifting, ...other]) {
+    const text = "I have a " + phrase;
+    for (const parser of [parse, declaredFacts]) {
+      assert.equal(
+        parser(text).equipment?.includes("squat-rack") ?? false,
+        lifting.includes(phrase),
+        parser.name + " " + phrase,
+      );
+    }
+  }
+});
+
 test("bar needs a lifting cue and stays distinct from a pull-up bar", () => {
   for (const text of ["a bar", "protein bar", "parallel bars", "bar chart"])
     assert.equal(parse(text).equipment, undefined, text);
@@ -178,7 +217,7 @@ test("bar needs a lifting cue and stays distinct from a pull-up bar", () => {
   assert.deepEqual(parse("bar for squats and rack").equipment, ["barbell", "squat-rack"]);
   for (const text of ["bar and a power rack", "rack and a bar"])
     assert.deepEqual(parse(text).equipment, ["barbell", "squat-rack"]);
-  assert.deepEqual(parse("barbell but no rack").excluded, ["squat-rack"]);
+  assert.deepEqual(parse("barbell but no rack").excluded, []);
   assert.deepEqual(parse("pull-up bar, no barbell").equipment, ["pull-up-bar"]);
   assert.deepEqual(parse("no power rack or barbell").excluded, ["barbell", "squat-rack"]);
 });

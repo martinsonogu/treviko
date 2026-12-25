@@ -121,6 +121,9 @@ test("the equipment notice is account-specific and dismissal leaves equipment un
   const notice = /New equipment you can add: barbell, squat rack/;
   const before = await settings();
   assert.match(before, notice);
+  assert.ok(
+    before.includes('href="/profile?step=equipment">Add them in training preferences →</a>'),
+  );
   assert.match(before, /Dismiss equipment notice/);
   await dismissBarbellNotice(context);
   assert.doesNotMatch(await settings(), notice);
