@@ -19,6 +19,15 @@ import {
   type ProgrammeDay,
 } from "./programme";
 import { planPayloadSchema, proposalDraftSchema, type PlanPayload } from "./schema";
+// Older proposals can predate these five substitutions, regardless of their artwork.
+const laterSubstitutions = new Set([
+  "one-arm-dumbbell-row",
+  "bent-over-dumbbell-row",
+  "bent-over-band-row",
+  "dumbbell-triceps-kickback",
+  "standing-band-triceps-extension",
+]);
+
 export function planCandidates(profile: UserProfile) {
   const experience = profile.experience ?? "beginner",
     equipment = profile.equipment ?? [];
@@ -133,10 +142,9 @@ export function validatePlanPayload(
           plan.equipment,
           plan.excludedExerciseIds,
         );
-        // A pending proposal issued before these catalogue additions may have no alternative.
         const newAlternative =
-          exercises.find((candidate) => candidate.id === prescription.substitutionId)?.media
-            .status === "instructions-only";
+          prescription.substitutionId !== null &&
+          laterSubstitutions.has(prescription.substitutionId);
         if (
           Object.entries(prescription).some(([key, value]) => {
             if (key === "substitutionId" && item.substitutionId === null && newAlternative)

@@ -1935,7 +1935,7 @@ const library: Exercise[] = [
       unit: "reps",
     },
     media: {
-      status: "instructions-only",
+      status: "placeholder",
       images: [],
       video: null,
     },
@@ -1967,7 +1967,7 @@ const library: Exercise[] = [
       unit: "reps",
     },
     media: {
-      status: "instructions-only",
+      status: "placeholder",
       images: [],
       video: null,
     },
@@ -2004,7 +2004,7 @@ const library: Exercise[] = [
       unit: "reps",
     },
     media: {
-      status: "instructions-only",
+      status: "placeholder",
       images: [],
       video: null,
     },
@@ -2047,7 +2047,7 @@ const library: Exercise[] = [
       unit: "reps",
     },
     media: {
-      status: "instructions-only",
+      status: "placeholder",
       images: [],
       video: null,
     },
@@ -2088,7 +2088,7 @@ const library: Exercise[] = [
       unit: "reps",
     },
     media: {
-      status: "instructions-only",
+      status: "placeholder",
       images: [],
       video: null,
     },
