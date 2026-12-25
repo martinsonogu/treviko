@@ -2539,7 +2539,7 @@ const library: Exercise[] = [
     difficulty: "beginner",
     targetRegion: "Hamstrings and glutes",
     instructions: [
-      "Grip the bar just outside your legs and lift it from stable blocks or rack hooks at thigh height. Stand tall with your feet hip-width apart.",
+      "Lift the bar from rack hooks or blocks at thigh height if you have them; otherwise deadlift it from the floor with a flat back, then start each rep from standing.",
       "Rest the bar against your thighs, bend your knees slightly and brace your trunk.",
       "Push your hips backwards, keeping the bend in your knees steady and the bar close to your legs.",
       "Lower until you feel a stretch in your hamstrings, stopping before your back would round.",
@@ -2556,7 +2556,7 @@ const library: Exercise[] = [
       "Return the bar to the supports under control after the last rep.",
     ],
     setup: [
-      "Check that both supports are stable and level and that the bar cannot roll away.",
+      "Lift the bar from rack hooks or blocks at thigh height if you have them; otherwise deadlift it from the floor with a flat back, then start each rep from standing.",
       "Allow room behind you to push your hips back.",
       "Load evenly and secure the plates with collars.",
     ],
