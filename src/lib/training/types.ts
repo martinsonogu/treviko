@@ -25,6 +25,8 @@ export const equipmentOptions = [
   "chest-press-machine",
   "leg-extension-machine",
   "leg-curl-machine",
+  "barbell",
+  "squat-rack",
 ] as const;
 export type Equipment = (typeof equipmentOptions)[number];
 const equipmentLabels: Record<Equipment, string> = {
@@ -37,6 +39,8 @@ const equipmentLabels: Record<Equipment, string> = {
   "chest-press-machine": "chest press machine",
   "leg-extension-machine": "leg extension machine",
   "leg-curl-machine": "leg curl machine",
+  barbell: "barbell",
+  "squat-rack": "squat rack",
 };
 /** Readable name for an equipment ID, for every place equipment is shown to users. */
 export function equipmentLabel(equipment: Equipment): string {

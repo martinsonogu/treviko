@@ -4,7 +4,9 @@ import { requirePageUser } from "@/lib/auth/session";
 import { getActivePlan } from "@/lib/coaching/service";
 import { getProfile } from "@/lib/profile/service";
 import ProfileEditor from "@/components/account/ProfileEditor";
-async function Content() {
+type ProfilePageProps = { searchParams: Promise<{ step?: string | string[] }> };
+
+async function Content({ searchParams }: ProfilePageProps) {
   const context = await requirePageUser("/profile");
   const [profile, plan] = await Promise.all([
     getProfile(context).catch(() => null),
@@ -18,13 +20,15 @@ async function Content() {
     );
   return (
     <ProfileEditor
-      initial={profile}
+      initial={
+        (await searchParams).step === "equipment" ? { ...profile, onboardingStep: 2 } : profile
+      }
       onboarding={false}
       hasTrainingProgramme={plan?.status === "active" && plan.payload.days.length > 0}
     />
   );
 }
-export default function Page() {
+export default function Page({ searchParams }: ProfilePageProps) {
   return (
     <div className="stack">
       <header>
@@ -36,7 +40,7 @@ export default function Page() {
         </Link>
       </header>
       <Suspense fallback={<p role="status">Loading preferences…</p>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </div>
   );

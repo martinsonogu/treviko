@@ -79,7 +79,8 @@ function replacementScore(original: Exercise, candidate: Exercise) {
     movement * 100 +
     Number(direct) * 10 +
     Number(indirect) * 4 +
-    Number(candidate.requiredEquipment.includes("dumbbells")) * 2 +
+    Number(candidate.requiredEquipment.some((item) => item === "dumbbells" || item === "barbell")) *
+      2 +
     Number(candidate.requiredEquipment.some((item) => original.requiredEquipment.includes(item)))
   );
 }

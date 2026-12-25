@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222";
-async function database() {
+async function database({ beforeBarbell = false } = {}) {
   const db = new PGlite();
   await db.exec(
     `create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to authenticated,anon,service_role; grant execute on function auth.uid() to authenticated,anon,service_role;`,
@@ -16,6 +16,7 @@ async function database() {
     "202611050002_training_first.sql",
     "202612130001_onboarding_deferred.sql",
     "202612240001_minimum_age_18.sql",
+    ...(beforeBarbell ? [] : ["202612240002_barbell_equipment.sql"]),
   ])
     await db.exec(
       await readFile(new URL("../supabase/migrations/" + migration, import.meta.url), "utf8"),
@@ -28,6 +29,52 @@ async function asUser(db, id) {
     `reset role; select set_config('request.jwt.claim.sub','${id}',false); set role authenticated;`,
   );
 }
+test("barbell migration preserves equipment and limits the notice to existing accounts", async () => {
+  const db = await database({ beforeBarbell: true });
+  try {
+    await db.exec(
+      `update public.user_fitness_preferences set equipment = array['bench'] where user_id = '${A}'`,
+    );
+    await db.exec(
+      await readFile(
+        new URL("../supabase/migrations/202612240002_barbell_equipment.sql", import.meta.url),
+        "utf8",
+      ),
+    );
+    const newUser = "33333333-3333-4333-8333-333333333333";
+    await db.exec(`insert into auth.users(id) values ('${newUser}')`);
+    const preferences = async (id) => {
+      await asUser(db, id);
+      return (
+        await db.query(
+          "select equipment, barbell_notice_pending from public.user_fitness_preferences",
+        )
+      ).rows[0];
+    };
+    assert.deepEqual(await preferences(newUser), {
+      equipment: null,
+      barbell_notice_pending: false,
+    });
+    assert.deepEqual(await preferences(A), { equipment: ["bench"], barbell_notice_pending: true });
+    await db.exec("update public.user_fitness_preferences set barbell_notice_pending = false");
+    assert.deepEqual(await preferences(A), { equipment: ["bench"], barbell_notice_pending: false });
+    await db.exec(
+      `select public.save_profile('{}','{"equipment":["bench","barbell","squat-rack"]}','{}')`,
+    );
+    assert.deepEqual(await preferences(A), {
+      equipment: ["bench", "barbell", "squat-rack"],
+      barbell_notice_pending: false,
+    });
+    await assert.rejects(
+      db.exec("update public.user_fitness_preferences set equipment = array['unknown']"),
+      /equipment_check/,
+    );
+    assert.deepEqual(await preferences(B), { equipment: null, barbell_notice_pending: true });
+  } finally {
+    await db.close();
+  }
+});
+
 test("actual PostgreSQL migrations enforce RLS isolation for two users and ownership-safe relationships", async () => {
   const db = await database();
   try {

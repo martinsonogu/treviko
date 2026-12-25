@@ -422,7 +422,7 @@ test("HTTP validates input, content type and bounded body before invoking provid
     [httpRequest({ message: "" }), 400],
     [httpRequest({ message: "a".repeat(2001) }), 400],
     [httpRequest({ message: "Fitness", userId: "spoofed" }), 400],
-    [httpRequest({ message: "Fitness", profile: { equipment: ["barbell"] } }), 400],
+    [httpRequest({ message: "Fitness", profile: { equipment: ["unknown-equipment"] } }), 400],
     [
       httpRequest({
         message: "Fitness",
@@ -684,4 +684,13 @@ test("factual coaching turns constrain the structured response to zero exercise 
   const draft = await provider.generate(input, allowed, [], signal());
   assert.equal(constraint, 0);
   assert.deepEqual(draft.exerciseIds, []);
+});
+
+test("declared barbell equipment stays distinct from a pull-up bar", () => {
+  const { declaredFacts } = load("src/lib/coach/context.ts");
+  assert.deepEqual(declaredFacts("I have a barbell and a power rack").equipment, [
+    "barbell",
+    "squat-rack",
+  ]);
+  assert.deepEqual(declaredFacts("I only have a pull-up bar").equipment, ["pull-up-bar"]);
 });
