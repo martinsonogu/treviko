@@ -97,6 +97,34 @@ test("equipment checks every requirement; bodyweight is always compatible", () =
   assert.equal(service.isEquipmentCompatible(["dumbbells"], []), false);
   assert.equal(service.isEquipmentCompatible([], []), true);
 });
+test("barbell lifts require all supporting equipment and track external load", () => {
+  const { supportsExternalLoad } = load("src/lib/workouts/measurement.ts");
+  const { programmingMetadata } = load("src/lib/training/programming.ts");
+  assert.equal(supportsExternalLoad({ requiredEquipment: ["squat-rack"] }), false);
+  for (const [slug, pattern, equipment] of [
+    ["barbell-back-squat", "knee", ["barbell", "squat-rack"]],
+    ["barbell-bench-press", "horizontal_push", ["barbell", "squat-rack", "bench"]],
+    ["conventional-deadlift", "hip", ["barbell"]],
+  ]) {
+    const exercise = service.getExercise(slug);
+    assert.deepEqual(exercise.requiredEquipment, equipment);
+    assert.equal(exercise.difficulty, "intermediate");
+    assert.equal(programmingMetadata(exercise).pattern, pattern);
+    assert.ok(supportsExternalLoad(exercise));
+    const input = { muscle: exercise.primaryMuscles[0], experience: "intermediate", equipment };
+    assert.ok(
+      service.recommend(input).some((item) => item.id === slug),
+      slug,
+    );
+    for (const missing of equipment) {
+      const available = equipment.filter((item) => item !== missing);
+      assert.ok(
+        !service.recommend({ ...input, equipment: available }).some((item) => item.id === slug),
+      );
+    }
+  }
+});
+
 test("recommendations respect experience, equipment, target and set counts across all inputs", () => {
   for (const muscle of muscleGroups)
     for (const experience of experienceLevels)
@@ -142,7 +170,7 @@ test("runtime validation rejects malformed and missing inputs", () => {
     { ...valid, muscle: "neck" },
     { ...valid, experience: "expert" },
     { ...valid, equipment: "gym" },
-    { ...valid, equipment: ["barbell"] },
+    { ...valid, equipment: ["unknown-equipment"] },
     { ...valid, equipment: ["bench", "bench"] },
     { ...valid, extra: true },
     { ...valid, muscle: 3 },

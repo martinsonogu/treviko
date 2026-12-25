@@ -54,6 +54,10 @@ function toRow(profile: ProfilePatch, fields: Record<string, string>) {
   );
 }
 export async function getProfile(context: AuthContext): Promise<UserProfile> {
+  return (await getSettingsProfile(context)).profile;
+}
+
+export async function getSettingsProfile(context: AuthContext) {
   const results = await Promise.all(
     ["profiles", "user_fitness_preferences", "user_nutrition_preferences"].map((table) =>
       context.db.from(table).select("*").eq("user_id", context.userId).single(),
@@ -65,12 +69,24 @@ export async function getProfile(context: AuthContext): Promise<UserProfile> {
       "PROFILE_UNAVAILABLE",
       "Your profile could not load. Please try again.",
     );
-  return userProfileSchema.parse({
+  const profile = userProfileSchema.parse({
     ...fromRow(results[0].data, baseFields),
     ...fromRow(results[1].data, fitnessFields),
     ...fromRow(results[2].data, nutritionFields),
   });
+  return { profile, barbellNoticePending: results[1].data.barbell_notice_pending === true };
 }
+
+export async function dismissBarbellNotice(context: AuthContext) {
+  const { error } = await context.db
+    .from("user_fitness_preferences")
+    .update({ barbell_notice_pending: false })
+    .eq("user_id", context.userId)
+    .select("user_id")
+    .single();
+  if (error) throw new ApiError(503, "SAVE_FAILED", "Could not dismiss the equipment notice.");
+}
+
 export async function updateProfile(context: AuthContext, patch: ProfilePatch) {
   const validated = profilePatchSchema.parse(patch);
   if (containsSecret(validated))

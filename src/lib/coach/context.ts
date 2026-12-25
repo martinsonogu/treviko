@@ -37,6 +37,8 @@ const equipmentNames: Record<Equipment, string> = {
   "chest-press-machine": "chest press machine",
   "leg-extension-machine": "leg extension machine",
   "leg-curl-machine": "leg curl machine",
+  barbell: "bar[- ]?bells?",
+  "squat-rack": "(?:(?:squat|power)[- ])?racks?",
 };
 
 const minuteWords: Record<string, number> = {

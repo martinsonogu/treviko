@@ -13,6 +13,7 @@ export type MovementPattern =
 const groups: Record<MovementPattern, string[]> = {
   horizontal_push: [
     "press",
+    "barbell-bench-press",
     "push-up",
     "dumbbell-floor-press",
     "incline-dumbbell-press",
@@ -35,8 +36,9 @@ const groups: Record<MovementPattern, string[]> = {
     "prone-w-raise",
   ],
   vertical_pull: ["pulldown", "pull-up", "band-pulldown", "dumbbell-pullover", "chin-up"],
-  knee: ["bodyweight-squat", "squat", "reverse-lunge", "leg-extension"],
+  knee: ["bodyweight-squat", "squat", "barbell-back-squat", "reverse-lunge", "leg-extension"],
   hip: [
+    "conventional-deadlift",
     "dumbbell-romanian-deadlift",
     "band-good-morning",
     "heel-dig-bridge",
@@ -88,6 +90,8 @@ export function programmingMetadata(exercise: Exercise) {
   const related: Record<string, string> = {
     "bodyweight-squat": "squat",
     squat: "squat",
+    "barbell-back-squat": "squat",
+    "conventional-deadlift": "hinge",
     "reverse-lunge": "lunge",
     "leg-extension": "knee_extension",
     "dumbbell-romanian-deadlift": "hinge",

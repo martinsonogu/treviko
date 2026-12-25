@@ -41,6 +41,19 @@ const equipmentPatterns: [Equipment, RegExp][] = [
   ["leg-curl-machine", /\bleg[\s-]?curls?(?:\s+machines?)?\b/g],
   ["cable-machine", /\bcables?(?:\s+(?:machines?|stations?|stacks?))?\b/g],
   ["pull-up-bar", /\b(?:pull|chin)[\s-]?ups?[\s-]?bars?\b/g],
+  // Consume pull-up bars first. A bare "bar" needs a lifting cue.
+  ["barbell", /\bbar[\s-]?bells?\b/g],
+  [
+    "barbell",
+    /\b(?:olympic|loaded|empty|straight|squat|deadlift|weightlifting|powerlifting|(?:20|15)\s*kg)[\s-]+bars?\b/g,
+  ],
+  ["barbell", /\bbar(?=\s+for\s+(?:squats?|deadlifts?|bench\s+press)\b)/g],
+  [
+    "barbell",
+    /\bbar(?=\s+(?:and|with)\s+(?:(?:weight\s+)?plates?|(?:a\s+)?(?:(?:squat|power)\s+)?rack)\b)/g,
+  ],
+  ["barbell", /(?<=\brack\s+and\s+(?:a\s+)?)bar\b/g],
+  ["squat-rack", /\b(?:(?:squat|power)[\s-]+)?racks?\b/g],
   ["dumbbells", /\b(?:dumb[\s-]?bells?|dbs?)\b/g],
   ["resistance-band", /\b(?:resistance[\s-]?)?bands?\b/g],
   ["bench", /\bbench(?:es)?\b/g],

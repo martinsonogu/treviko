@@ -15,9 +15,11 @@ function EditorLink({ children }: { children: React.ReactNode }) {
 export default function SettingsOverview({
   profile,
   email,
+  dismissNotice,
 }: {
   profile: UserProfile | null;
   email: string;
+  dismissNotice?: () => Promise<void>;
 }) {
   return (
     <>
@@ -84,6 +86,14 @@ export default function SettingsOverview({
           </dl>
         ) : (
           <p className="muted">Saved training preferences unavailable.</p>
+        )}
+        {profile && dismissNotice && (
+          <form action={dismissNotice}>
+            <p>New equipment you can add: barbell, squat rack</p>
+            <button className="textbutton" type="submit" aria-label="Dismiss equipment notice">
+              Dismiss
+            </button>
+          </form>
         )}
         <EditorLink>Edit training preferences</EditorLink>
       </section>
