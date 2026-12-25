@@ -271,7 +271,7 @@ test("source fixture provenance, nutrient units and missing values remain explic
   for (const food of fixtureFoods) {
     assert.equal(food.source, "development_fixture");
     assert.equal(food.verified, false);
-    assert.match(food.sourceUrl, /fdc.nal.usda.gov/);
+    assert.equal(new URL(food.sourceUrl).origin, "https://fdc.nal.usda.gov");
     assert.equal(food.preparation, "cooked");
   }
   const record = {
